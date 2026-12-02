@@ -3,3 +3,5 @@ faiss-cpu==1.16.0
 httpx==0.29.0
 numpy==2.5.5
 python-dotenv==1.2.4
+pillow==13.0.0
+rapidocr-onnxruntime==1.4.4

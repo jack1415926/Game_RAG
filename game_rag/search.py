@@ -144,8 +144,8 @@ class StorySearch:
             return [scene_ids[index] for index in indexes]
         return scene_ids
 
-    def citations(self, query, scene_ids):
-        exact = set(self.exact_lines(query))
+    def citations(self, query, scene_ids, phrases=()):
+        exact = {lid for phrase in (query, *phrases) for lid in self.exact_lines(phrase)}
         scores = self.line_bm25.scores(query)
         result = []
         for sid in scene_ids:
