@@ -1,0 +1,49 @@
+import unittest
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+from game_rag.corpus import DEMO
+from game_rag.web import REQUEST_LIMIT, create_app
+
+
+class WebTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.env = patch.dict("os.environ", {
+            key: "" for key in (
+                "TEXT_EMBED_URL", "TEXT_EMBED_MODEL", "VISUAL_EMBED_URL", "VISUAL_EMBED_MODEL",
+                "RERANK_URL", "RERANK_MODEL", "CHAT_URL", "CHAT_MODEL", "TEXT_TOKENIZER_PATH",
+            )
+        })
+        cls.env.start()
+        cls.addClassCleanup(cls.env.stop)
+        cls.client = cls.enterClassContext(TestClient(create_app(DEMO, DEMO / "images")))
+
+    def test_health_and_offline_query(self):
+        health = self.client.get("/api/health").json()
+        self.assertEqual((health["sections"], health["chunks"]), (4, 17))
+        self.assertFalse(health["text_vector"])
+        result = self.client.post("/api/query", data={
+            "question": "你主动取出了潮芯",
+        }).json()
+        self.assertEqual(result["mode"], "extractive")
+        self.assertEqual(result["sections"][0]["section_id"], "SEC_03_04_02")
+        self.assertEqual(result["citations"][0]["line_id"], "DLG_03_04_014")
+
+    def test_image_only_query(self):
+        image = self.client.get("/api/assets/AST_03_04_006")
+        self.assertEqual(image.status_code, 200)
+        self.assertTrue(image.headers["content-type"].startswith("image/png"))
+        response = self.client.post("/api/query", files={"image": ("scene.png", image.content, "image/png")})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["sections"][0]["section_id"], "SEC_03_04_03")
+        self.assertIn("水闸控制杆", response.json()["clues"]["ocr"])
+
+    def test_invalid_and_unsupported_requests(self):
+        self.assertEqual(self.client.post("/api/query").status_code, 422)
+        self.assertEqual(self.client.post("/api/query", files={"image": ("bad.png", b"No image")}).status_code, 422)
+        self.assertEqual(self.client.post("/api/query", content=b"x" * (REQUEST_LIMIT + 1)).status_code, 413)
+        self.assertEqual(self.client.get("/api/assets/missing").status_code, 404)
+        response = self.client.post("/api/query", data={"question": "photosynthesis"})
+        self.assertEqual(response.json()["mode"], "insufficient")

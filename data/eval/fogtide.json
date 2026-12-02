@@ -1,0 +1,11 @@
+[
+  {"id":"pier-silence","question":"潮汐钟会同时发送声学警报和低频控制脉冲","sections":["SEC_03_04_01"],"line_ids":["DLG_03_04_005"]},
+  {"id":"core-removed","question":"谁主动取出了潮芯？","sections":["SEC_03_04_02"],"line_ids":["DLG_03_04_014"]},
+  {"id":"manual-lock","question":"是谁用手动锁定装置固定住水闸控制杆？","sections":["SEC_03_04_03"],"line_ids":["DLG_03_04_025"]},
+  {"id":"low-power-test","question":"恢复正常输出前为什么要做低功率测试？","sections":["SEC_03_04_04"],"line_ids":["DLG_03_04_036"]},
+  {"id":"alias","question":"港口守卫迦朔参与了哪些场景？","sections":["SEC_03_04_01","SEC_03_04_03","SEC_03_04_04"],"character_ids":["CHR_JIESHUO_006"]},
+  {"id":"portrait","question":"瑟芙琳在潮汐钟室，深海绿色长发与礼仪外套的角色立绘","sections":["SEC_03_04_02"],"images":["AST_03_04_004"],"character_ids":["CHR_SEFLIN_004"]},
+  {"id":"pier-shot","demo_asset":"AST_03_04_002","images":["AST_03_04_002"],"sections":["SEC_03_04_01"],"environment_ids":["ENV_FOGTIDE_PIER_07"]},
+  {"id":"lock-shot","demo_asset":"AST_03_04_006","images":["AST_03_04_006"],"sections":["SEC_03_04_03"],"environment_ids":["ENV_FOGTIDE_LOCK_CORRIDOR"],"line_ids":["DLG_03_04_025"]},
+  {"id":"restored-chamber","demo_asset":"AST_03_04_007","images":["AST_03_04_007"],"sections":["SEC_03_04_04"],"environment_ids":["ENV_FOGTIDE_BELL_CHAMBER"]}
+]

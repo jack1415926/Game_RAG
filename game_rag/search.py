@@ -18,7 +18,7 @@ def compact(text):
 
 
 def terms(text):
-    for run in re.findall(r"[\u3400-\u9fff]+|[^\W_]+", normalize(text)):
+    for run in re.findall(r"[\u3400-\u9fff]+|[^\W_\u3400-\u9fff]+", normalize(text)):
         if "\u3400" <= run[0] <= "\u9fff":
             yield from (run[i:i + 2] for i in range(len(run) - 1))
         else:
@@ -40,7 +40,7 @@ class BM25:
         for key, counts in self.documents.items():
             scale = 1.2 * (0.25 + 0.75 * self.lengths[key] / self.average)
             score = sum(self.idf[term] * counts[term] * 2.2 / (counts[term] + scale)
-                        for term in query & counts.keys())
+                        for term in sorted(query & counts.keys()))
             if score:
                 scores[key] = score
         return scores
@@ -78,13 +78,13 @@ class StorySearch:
                 description = [profile["name"], *profile.get("aliases", []), profile.get("appearance", ""),
                                profile.get("background", ""), profile.get("personality", "")]
                 description.extend(v["description"] for v in profile.get("appearance_variants", []))
-                self.documents[cid] = Document("\n".join(description), scenes)
+                self.documents[f"character:{cid}"] = Document("\n".join(description), scenes)
         for eid, env in corpus.environments.items():
             scenes = tuple(sid for sid, scene in corpus.scenes.items() if eid == scene["environment_id"])
             if scenes:
                 description = [env["name"], *env.get("aliases", []), env.get("description", ""),
                                *env.get("visual_traits", [])]
-                self.documents[eid] = Document("\n".join(description), scenes)
+                self.documents[f"environment:{eid}"] = Document("\n".join(description), scenes)
         self.bm25 = BM25({key: doc.text for key, doc in self.documents.items()})
         self.line_text = {lid: compact(line["text"]) for lid, (_, line) in corpus.lines.items()}
         self.line_bm25 = BM25({lid: f"{corpus.speaker(line)} {line['text']}"
@@ -140,7 +140,7 @@ class StorySearch:
 
     def rerank(self, query, scene_ids):
         if self.models.rerank and query and len(scene_ids) > 1:
-            indexes = self.models.rerank.rank(query, [self.scene_text[sid] for sid in scene_ids])
+            indexes = self.models.rerank.rank(query, [self.scene_text[sid][:3500] for sid in scene_ids])
             return [scene_ids[index] for index in indexes]
         return scene_ids
 

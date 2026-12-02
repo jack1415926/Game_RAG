@@ -1,0 +1,2 @@
+# Optional tokenizer loader for local Qwen tokenizer files.
+transformers==5.25.0

@@ -65,18 +65,27 @@ class Retriever:
         ids = self.story.rerank(evidence_query, ids)[:limit]
         citations = self.story.citations(evidence_query, ids, ocr_text.splitlines())
         images = fuse([(1, image_text_ids), (2, clues["image_ids"])], limit)
+        character_ids = list(dict.fromkeys([*characters, *self.story.entities(query, self.corpus.characters)]))
+        environment_ids = list(dict.fromkeys([
+            *environments, *self.story.entities(query, self.corpus.environments),
+        ]))
+        visible_characters = set(character_ids)
+        for sid in ids:
+            visible_characters.update(self.corpus.scenes[sid]["character_ids"])
+            visible_characters.update(line["speaker_id"] for line in self.corpus.scenes[sid]["dialogues"]
+                                      if line["line_type"] == "dialogue")
         return {
             "sections": [self.corpus.scenes[sid] for sid in ids],
+            "character_names": {
+                cid: char["name"] for cid, char in self.corpus.characters.items()
+                if cid in visible_characters
+            },
+            "environment_names": {eid: self.corpus.environments[eid]["name"] for eid in environment_ids},
             "citations": citations,
             "images": [self.corpus.assets[aid] for aid in images],
             "clues": {
                 **clues,
-                "character_ids": list(dict.fromkeys([
-                    *clues["character_ids"], *self.story.entities(query, self.corpus.characters),
-                ])),
-                "environment_ids": list(dict.fromkeys([
-                    *clues["environment_ids"], *self.story.entities(query, self.corpus.environments),
-                ])),
+                "character_ids": character_ids, "environment_ids": environment_ids,
             },
             "routes": routes,
             "capabilities": self.capabilities(),

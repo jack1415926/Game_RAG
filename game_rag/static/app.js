@@ -1,0 +1,137 @@
+"use strict";
+
+const form = document.querySelector("#query-form");
+const status = document.querySelector("#feedback");
+const output = document.querySelector("#results");
+const question = document.querySelector("#question");
+const file = document.querySelector("#image");
+const primary = form.querySelector(".primary");
+const sampleId = "AST_03_04_006";
+
+function node(tag, text, className) {
+  const item = document.createElement(tag);
+  if (className) item.className = className;
+  if (text != null) item.textContent = text;
+  return item;
+}
+
+function card(title) {
+  const panel = node("section", null, "result-card");
+  panel.append(node("h2", title));
+  output.append(panel);
+  return panel;
+}
+
+function show(result) {
+  output.replaceChildren();
+  output.hidden = false;
+  const answer = card("检索回答");
+  answer.append(node("p", result.answer, "answer"));
+  if (result.clues.ocr) {
+    answer.append(node("p", "截图文字\n" + result.clues.ocr, "ocr"));
+  }
+  const candidates = [
+    [result.clues.character_ids, result.character_names, "候选角色"],
+    [result.clues.environment_ids, result.environment_names, "候选背景"],
+  ];
+  for (const [ids, names, label] of candidates) {
+    if (ids.length) answer.append(node("p", label + " · " + ids.map(id => names[id]).join("、"), "ocr"));
+  }
+
+  if (result.citations.length) {
+    const citations = card("引用原文");
+    for (const quote of result.citations) {
+      const block = node("blockquote");
+      block.append(node("p", quote.speaker + "：" + quote.text),
+                   node("p", quote.section_id + " · " + quote.line_id, "small"));
+      citations.append(block);
+    }
+  }
+
+  if (result.sections.length) {
+    const sections = card("完整场景");
+    for (const scene of result.sections) {
+      const entry = node("details");
+      entry.append(node("summary", scene.title),
+                   node("p", [scene.chapter_title, scene.stage_title, scene.section_id].join(" / "), "small"));
+      for (const line of scene.dialogues) {
+        const block = node("blockquote");
+        const speaker = line.line_type === "narration" ? "旁白" :
+          result.character_names[line.speaker_id] || line.speaker_id;
+        block.append(node("p", speaker + "：" + line.text), node("p", line.line_id, "small"));
+        entry.append(block);
+      }
+      sections.append(entry);
+    }
+  }
+
+  if (result.images.length) {
+    const images = card("关联图片");
+    const gallery = node("div", null, "gallery");
+    for (const asset of result.images) {
+      const figure = node("figure");
+      const picture = node("img");
+      picture.loading = "lazy";
+      picture.src = "/api/assets/" + encodeURIComponent(asset.asset_id);
+      picture.alt = asset.description;
+      figure.append(picture, node("figcaption", asset.description));
+      gallery.append(figure);
+    }
+    images.append(gallery);
+  }
+}
+
+async function search(sample = false) {
+  if (primary.disabled) return;
+  primary.disabled = true;
+  output.hidden = true;
+  status.className = "feedback";
+  status.textContent = "正在检索…";
+  try {
+    const fields = new FormData();
+    if (!sample && question.value.trim()) fields.set("question", question.value.trim());
+    if (!sample && file.files.length) fields.set("image", file.files[0]);
+    if (sample) {
+      const preview = await fetch("/api/assets/" + sampleId);
+      if (!preview.ok) throw new Error("示例截图不可用");
+      fields.set("image", await preview.blob(), "scene-demo.png");
+    }
+    const response = await fetch("/api/query", {method: "POST", body: fields});
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(typeof result.detail === "string" ? result.detail : "请检查输入长度和截图格式");
+    }
+    show(result);
+    status.textContent = result.sections.length ? "找到 " + result.sections.length + " 个相关场景" : "";
+  } catch (error) {
+    status.className = "feedback error";
+    status.textContent = error.message;
+  } finally {
+    primary.disabled = false;
+  }
+}
+
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  search();
+});
+for (const button of document.querySelectorAll("[data-question]")) {
+  button.addEventListener("click", () => {
+    question.value = button.dataset.question;
+    question.focus();
+  });
+}
+document.querySelector("#sample").addEventListener("click", () => search(true));
+
+fetch("/api/health").then(response => {
+  if (!response.ok) throw new Error();
+  return response.json();
+}).then(data => {
+  const connection = document.querySelector("#connection");
+  connection.textContent = (data.generation || data.text_vector || data.visual_vector ? "模型接入已启用" : "本地检索")
+    + " · " + data.sections + " 个场景";
+  document.querySelector("#examples").hidden = !data.demo;
+  document.querySelector(".hero").classList.toggle("demo-hero", data.demo);
+}).catch(() => {
+  document.querySelector("#connection").textContent = "服务不可用";
+});

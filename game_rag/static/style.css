@@ -1,0 +1,55 @@
+* { box-sizing: border-box; }
+:root { color-scheme: dark; font: 16px/1.55 "Instrument Sans", "Microsoft YaHei", system-ui, sans-serif; color: #edf2ee; background: #111b20; --muted: #a5b8b6; --line: #35454a; --panel: #1a272d; --accent: #bfe8c8; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+.shell { width: min(100% - 40px, 1056px); margin-inline: auto; }
+.site-header { border-bottom: 1px solid var(--line); }
+.masthead { min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { color: #edf2ee; font-weight: 700; letter-spacing: .03em; text-decoration: none; }
+.brand-mark { color: var(--accent); font-size: 1.3rem; margin-right: .2em; }
+.connection { color: var(--muted); font-size: .85rem; }
+.connection::before { content: "●"; color: #90cda4; margin-right: .55em; }
+.hero { margin-top: 25px; min-height: 238px; display: flex; align-items: end; border-radius: 18px; overflow: hidden; border: 1px solid rgba(198, 226, 206, .19); background: linear-gradient(110deg, #111c24, #355653); }
+.hero.demo-hero { background: linear-gradient(90deg, #111c24 3%, rgba(17, 28, 36, .86) 35%, rgba(17, 28, 36, .08) 100%), url("/api/assets/AST_03_04_007") center 47% / cover, #24373e; }
+.hero-body { padding: 26px clamp(21px, 6vw, 54px) 37px; }
+h1, h2, h3, p { margin: 0; }
+h1 { font: 700 clamp(2.6rem, 8vw, 4.5rem)/1.16 "Songti SC", SimSun, Georgia, serif; letter-spacing: .075em; }
+.hero p { margin-top: .75em; color: #d5e6dc; }
+.workspace { margin: 20px 0 55px; }
+.panel, .result-card { background: var(--panel); border: 1px solid var(--line); padding: clamp(18px, 3vw, 29px); border-radius: 16px; }
+label { display: block; margin-bottom: 8px; font-weight: 600; }
+label span { margin-left: .5em; color: var(--muted); font-weight: 400; font-size: .78rem; }
+textarea { width: 100%; resize: vertical; padding: 13px 15px; font: inherit; color: inherit; background: #122025; border: 1px solid var(--line); border-radius: 10px; }
+textarea::placeholder { color: #9daea9; }
+.controls { display: flex; align-items: end; justify-content: space-between; margin-top: 14px; gap: 14px; }
+.upload { min-width: 0; }
+input[type=file] { color: var(--muted); font: inherit; font-size: .85rem; max-width: 100%; }
+button, input::file-selector-button { cursor: pointer; font: inherit; color: inherit; border: 1px solid var(--line); padding: 8px 12px; border-radius: 8px; background: #203038; }
+button:hover, input::file-selector-button:hover { background: #2a4047; }
+button:disabled { opacity: .65; cursor: progress; }
+button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.primary { flex-shrink: 0; background: var(--accent); border-color: var(--accent); color: #14251d; font-weight: 700; padding: 10px 20px; }
+.primary:hover { background: #d4f1d8; }
+.examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.examples button { font-size: .8rem; }
+.feedback { color: var(--muted); margin: 10px 0; min-height: 1.5em; }
+.feedback.error { color: #ffba9f; }
+.result-card + .result-card { margin-top: 14px; }
+h2 { font-size: 1.25rem; margin-bottom: 13px; }
+h3 { font-size: 1rem; }
+.small, figcaption { color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
+.answer, .ocr { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ocr { margin-top: 12px; color: var(--muted); }
+details { margin: 9px 0; border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; }
+summary { cursor: pointer; font-weight: 600; }
+blockquote { margin: 10px 0; border-left: 2px solid #83a99d; padding-left: 11px; }
+figure { margin: 0; }
+figure img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #122025; border-radius: 8px; }
+figcaption { margin-top: 6px; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: 11px; }
+@media (max-width: 600px) {
+  .shell { width: calc(100% - 24px); }
+  .hero { min-height: 185px; }
+  .controls { align-items: start; flex-direction: column; }
+  .primary { width: 100%; }
+}

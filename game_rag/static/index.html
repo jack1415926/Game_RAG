@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111b20">
+  <title>剧情档案 · Game_RAG</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+<header class="site-header"><div class="shell masthead">
+  <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">◇</span> Game_RAG</a>
+  <span id="connection" class="connection" role="status">正在连接</span>
+</div></header>
+<main class="shell">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-body">
+      <h1 id="hero-title">剧情档案</h1>
+      <p>查询历史场景、角色经历与原始台词。</p>
+    </div>
+  </section>
+  <section class="workspace" aria-label="检索工作区">
+    <form id="query-form" class="panel">
+      <label for="question">查询问题</label>
+      <textarea id="question" name="question" maxlength="1500" rows="3" placeholder="例如：谁主动取出了潮芯？"></textarea>
+      <div class="controls">
+        <div class="upload">
+          <label for="image">剧情截图 <span>可选</span></label>
+          <input id="image" name="image" type="file" accept="image/png,image/jpeg,image/webp">
+        </div>
+        <button class="primary" type="submit">检索档案</button>
+      </div>
+      <div class="examples" id="examples" hidden>
+        <button type="button" data-question="谁主动取出了潮芯？">谁取出了潮芯？</button>
+        <button type="button" data-question="水闸控制杆还在缓慢移动">定位一句台词</button>
+        <button type="button" id="sample">查询示例截图</button>
+      </div>
+    </form>
+    <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+    <div id="results" hidden></div>
+  </section>
+</main>
+</body>
+</html>
