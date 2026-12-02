@@ -145,8 +145,16 @@ class Vision:
 
     def image_signals(self, image, allowed_assets):
         feature = preview_features(image)
-        distances = {aid: float(np.abs(feature - reference).mean())
-                     for aid, reference in self.features.items() if aid in allowed_assets}
+        distances = {}
+        brightness = float(feature.mean())
+        for aid, reference in self.features.items():
+            if aid not in allowed_assets:
+                continue
+            raw = np.abs(feature - reference).mean()
+            # Allow a modest exposure change while comparing the same spatial layout.
+            gain = np.clip(reference.mean() / max(brightness, 0.01), 0.8, 1.25)
+            corrected = np.abs(np.clip(feature * gain, 0, 1) - reference).mean()
+            distances[aid] = float(min(raw, corrected))
         semantic = []
         if self.vector and self.vector.index is not None:
             vector, = self.embed([{"image": data_uri(image)}])

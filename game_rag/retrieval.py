@@ -22,6 +22,17 @@ class Retriever:
 
     def retrieve(self, query, image=None, limit=5, supplement=False, scope="all"):
         allowed_scenes = self.corpus.scene_ids(scope)
+        participation = self.story.participation_targets(query) if image is None else []
+        appearance = self.story.appearance_targets(query) if image is None and not participation else []
+        if appearance and self.story.exact_lines(query):
+            appearance = []
+        target_characters = participation or appearance
+        role_scenes = list(dict.fromkeys(
+            sid for cid in target_characters for sid in self.story.character_scenes.get(cid, ())
+            if allowed_scenes is None or sid in allowed_scenes
+        ))
+        if target_characters:
+            allowed_scenes = set(role_scenes)
         clues, ocr_routes, dense_ocr = self.vision.presearch(image, self.story, allowed_scenes)
         ocr_text = clues["ocr"]
         text_routes, _, dense_text = self.story.text_search(query, allowed_scenes=allowed_scenes) if query else ({}, [], [])
@@ -51,7 +62,7 @@ class Retriever:
         }
         combined = [*text_routes.values(), *ocr_routes.values(),
                     (0.6, routes["text_to_image"]), (1.5, routes["image_to_image"]),
-                    (0.25, linked_characters), (0.35, linked_environments)]
+                    (0.25, linked_characters), (0.35, linked_environments), (1, role_scenes)]
         ids = fuse(combined, 15)
         evidence_query = "\n".join(part for part in (query, ocr_text) if part)
         exact_query = set(text_routes.get("exact", (0, []))[1])
@@ -60,7 +71,7 @@ class Retriever:
         confirmed = [signal for signal in (exact_query or set(dense_text), exact_ocr or set(dense_ocr), close_images)
                      if signal]
         conflict = len(confirmed) > 1 and not set.intersection(*confirmed)
-        support = set.union(*confirmed) if confirmed else set()
+        support = set(role_scenes).union(*confirmed)
         if ids:
             if (ids[0] in dense_text or ids[0] in dense_ocr or self.story.supports_text(query, ids[0])):
                 support.add(ids[0])
@@ -81,12 +92,20 @@ class Retriever:
         ocr_usable = exact_ocr or dense_ocr or (ids and self.story.supports_text(ocr_text, ids[0]))
         rerank_query = evidence_query if query or ocr_usable else ""
         ids, ranking = self.rank_candidates(rerank_query, image, ids, clues["image_ids"])
+        exact = exact_query & exact_ocr if exact_query and exact_ocr else exact_query or exact_ocr
+        if len(exact) == 1 and not conflict:
+            pinned, = exact
+            ids = [pinned, *(sid for sid in ids if sid != pinned)]
         status = ("conflicting" if conflict else "empty" if not ids else
                   "supported" if ids[0] in support else "weak")
         ids = ids[:limit]
-        citations = self.story.citations(evidence_query, ids, ocr_text.splitlines(), fuzzy_lines)
+        citations = self.story.citations(
+            evidence_query, ids, ocr_text.splitlines(), fuzzy_lines, target_characters
+        )
         images = fuse([(1, image_text_ids), (2, clues["image_ids"])], limit)
-        character_ids = list(dict.fromkeys([*characters, *self.story.entities(query, self.corpus.characters)]))
+        character_ids = list(dict.fromkeys([
+            *target_characters, *characters, *self.story.entities(query, self.corpus.characters),
+        ]))
         environment_ids = list(dict.fromkeys([
             *environments, *self.story.entities(query, self.corpus.environments),
         ]))
@@ -107,7 +126,9 @@ class Retriever:
             "clues": {
                 **clues,
                 "character_ids": character_ids, "environment_ids": environment_ids,
+                "target_character_ids": target_characters,
             },
+            "participation_query": bool(participation),
             "routes": routes,
             "ranking": ranking,
             "evidence": {"status": status, "retried": retry_needed},

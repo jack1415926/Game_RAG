@@ -1,4 +1,4 @@
-"""Evaluate scene, image, entity and citation retrieval with labeled queries."""
+"""Evaluate retrieval and final answers with labeled queries."""
 from io import BytesIO
 from math import ceil
 from pathlib import Path
@@ -8,6 +8,7 @@ from time import perf_counter
 from PIL import Image, ImageEnhance
 
 from .corpus import ROOT, read_json
+from .service import AgentLoop
 from .vision import read_image
 
 
@@ -16,6 +17,7 @@ DEFAULT_CASES = ROOT / "data" / "eval" / "fogtide.json"
 
 def evaluate(engine, cases_path):
     cases = read_json(cases_path)
+    agent = AgentLoop(engine)
     metrics = {}
     rows = []
 
@@ -33,7 +35,7 @@ def evaluate(engine, cases_path):
             ImageEnhance.Brightness(image).enhance(0.88).save(buffer, format="JPEG", quality=72)
             image = read_image(buffer.getvalue())
         start = perf_counter()
-        result = engine.retrieve(case.get("question", ""), image)
+        result = agent.answer(case.get("question", ""), image, scope=case.get("scope", "all"))
         ms = (perf_counter() - start) * 1000
         score("latency_ms", ms)
         sections = [s["section_id"] for s in result["sections"]]
@@ -50,14 +52,34 @@ def evaluate(engine, cases_path):
             if case.get(field):
                 score(f"{name}_top1_accuracy",
                       bool(result["clues"][field] and result["clues"][field][0] in case[field]))
+        answered = result["mode"] != "insufficient"
+        expected_sections = set(case.get("answer_sections", case.get("sections", [])))
+        answer_sections = set(result["answer_section_ids"])
+        if "answerable" in case or expected_sections:
+            expected_answered = case.get("answerable", True)
+            score("answer_accuracy", answered == expected_answered and (
+                not answered or not expected_sections or bool(answer_sections & expected_sections)
+            ))
+            if expected_answered and case.get("answer_sections"):
+                score("answer_section_recall", len(answer_sections & expected_sections) / len(expected_sections))
+        citations = result["citations"] if answered else []
         if case.get("line_ids"):
-            found = {c["line_id"] for c in result["citations"]}
+            found = {c["line_id"] for c in citations}
             score("labeled_quote_recall", len(found.intersection(case["line_ids"])) / len(case["line_ids"]))
-        for quote in result["citations"]:
+        if case.get("citation_character_ids"):
+            speakers = [engine.corpus.lines[quote["line_id"]][1]["speaker_id"] for quote in citations]
+            score("citation_speaker_accuracy", bool(speakers) and all(
+                speaker in case["citation_character_ids"] for speaker in speakers
+            ))
+        for quote in citations:
             sid, line = engine.corpus.lines[quote["line_id"]]
             score("citation_fidelity", sid == quote["section_id"] and line["text"] == quote["text"]
                   and engine.corpus.speaker(line) == quote["speaker"])
-        rows.append({"id": case["id"], "sections": sections, "images": images, "ms": round(ms, 2)})
+        rows.append({
+            "id": case["id"], "sections": sections, "images": images, "ms": round(ms, 2),
+            "answer_mode": result["mode"], "answer_sections": result["answer_section_ids"],
+            "evidence": result["evidence"], "citation_line_ids": [quote["line_id"] for quote in citations],
+        })
     summary = {name: round(mean(values), 4) for name, values in metrics.items()}
     if "latency_ms" in metrics:
         durations = sorted(metrics["latency_ms"])

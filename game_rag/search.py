@@ -74,9 +74,15 @@ class StorySearch:
         self.documents = {
             c["chunk_id"]: Document(c["index_text"], (c["parent_scene_id"],)) for c in self.chunks
         }
+        self.character_scenes = {}
+        self.appearance_terms = {}
         for cid, profile in corpus.characters.items():
             scenes = tuple(sid for sid, scene in corpus.scenes.items() if cid in scene["character_ids"])
             if scenes:
+                self.character_scenes[cid] = scenes
+                appearance = [profile.get("appearance", ""),
+                              *(variant["description"] for variant in profile.get("appearance_variants", []))]
+                self.appearance_terms[cid] = set(terms("\n".join(appearance)))
                 description = [profile["name"], *profile.get("aliases", []), profile.get("appearance", ""),
                                profile.get("background", ""), profile.get("personality", "")]
                 description.extend(v["description"] for v in profile.get("appearance_variants", []))
@@ -131,6 +137,43 @@ class StorySearch:
         return [key for key, entry in entries.items()
                 if any(compact(name) and compact(name) in text
                        for name in (entry["name"], *entry.get("aliases", [])))]
+
+    def participation_targets(self, query):
+        characters = self.entities(query, self.corpus.characters)
+        if not characters:
+            return []
+        names = sorted({compact(name) for cid in characters
+                        for name in (self.corpus.characters[cid]["name"],
+                                     *self.corpus.characters[cid].get("aliases", []))}, key=len, reverse=True)
+        pattern = "|".join(map(re.escape, filter(None, names)))
+        question = re.sub(pattern, "", compact(query)).strip("和与及跟")
+        if re.fullmatch(
+            r"(?:请问|想知道)?(?:和|与|及|跟)*(?:曾经|曾|之前|此前)?"
+            r"(?:(?:参与|参加|出现|登场|出场|经历)(?:过|了|在)?(?:哪些|什么)(?:场景|剧情|事件)"
+            r"|有(?:过)?(?:哪些|什么)(?:剧情|经历)"
+            r"|在(?:哪些|什么)(?:场景|剧情|事件)(?:里|中)?(?:参与|出现|登场|出场)(?:过|了)?)",
+            question,
+        ):
+            return characters
+        return []
+
+    def appearance_targets(self, query):
+        description = re.sub(
+            r"(?:的(?:角色|人物|人))?(?:之前|曾经|曾)?(?:说过|说了|有)(?:哪些|什么)(?:台词|对白|对话)$",
+            "", normalize(query).strip(" ？?。"),
+        )
+        query_terms = set(terms(description))
+        if len(query_terms) < 3:
+            return []
+        matches = {cid: len(query_terms & profile_terms) for cid, profile_terms in self.appearance_terms.items()}
+        order = ranked(matches, 2)
+        if not order:
+            return []
+        best = matches[order[0]]
+        second = matches[order[1]] if len(order) > 1 else 0
+        if best / len(query_terms) >= 0.55 and best - second >= 2:
+            return order[:1]
+        return []
 
     def _scenes(self, ids, allowed_scenes):
         return list(dict.fromkeys(sid for doc_id in ids for sid in self.documents[doc_id].scenes
@@ -232,13 +275,16 @@ class StorySearch:
             return [scene_ids[index] for index in indexes]
         return scene_ids
 
-    def citations(self, query, scene_ids, phrases=(), preferred_lines=()):
+    def citations(self, query, scene_ids, phrases=(), preferred_lines=(), target_characters=()):
         exact = {lid for phrase in (query, *phrases) for lid in self.exact_lines(phrase)}
         preferred = set(preferred_lines)
         scores = self.line_bm25.scores(query)
         result = []
         for sid in scene_ids:
             lines = self.corpus.scenes[sid]["dialogues"]
+            if target_characters:
+                lines = [line for line in lines if line["speaker_id"] in target_characters
+                         or line["line_id"] in exact or line["line_id"] in preferred]
             selected = sorted(lines, key=lambda line: (
                 line["line_id"] not in exact, line["line_id"] not in preferred,
                 -scores.get(line["line_id"], 0), line["sequence_no"],

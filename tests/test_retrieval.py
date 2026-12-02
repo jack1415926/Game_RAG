@@ -4,6 +4,7 @@ from unittest.mock import patch
 from PIL import Image
 
 from game_rag.corpus import Corpus, DEMO
+from game_rag.evaluate import DEFAULT_CASES, evaluate
 from game_rag.retrieval import Retriever
 from game_rag.service import AgentLoop
 from game_rag.vision import read_image
@@ -22,6 +23,48 @@ class RetrievalTests(unittest.TestCase):
         parent = result["sections"][0]
         self.assertEqual(parent, self.engine.corpus.scenes["SEC_03_04_03"])
         self.assertTrue(any("水闸控制杆" in quote["text"] for quote in result["citations"]))
+
+    def test_named_character_participation_returns_only_linked_scenes(self):
+        for query in ("迦朔参与过哪些场景", "迦朔在哪些场景出现过？"):
+            with self.subTest(query=query):
+                result = AgentLoop(self.engine).answer(query)
+                self.assertEqual(result["mode"], "extractive")
+                expected = {"SEC_03_04_01", "SEC_03_04_03", "SEC_03_04_04"}
+                self.assertEqual(set(result["answer_section_ids"]), expected)
+                self.assertEqual({scene["section_id"] for scene in result["sections"]}, expected)
+                self.assertEqual({quote["speaker"] for quote in result["citations"]}, {"迦朔"})
+
+    def test_appearance_returns_the_matched_characters_own_dialogue(self):
+        for query in ("银灰色双马尾和橙色护目镜", "银灰色双马尾和橙色护目镜的人说过哪些台词？"):
+            with self.subTest(query=query):
+                result = AgentLoop(self.engine).answer(query)
+                self.assertEqual(result["mode"], "extractive")
+                self.assertEqual(result["clues"]["character_ids"][0], "CHR_SHUOYIN_002")
+                self.assertEqual({quote["speaker"] for quote in result["citations"]}, {"朔音"})
+
+    def test_reranker_cannot_evict_the_only_exact_quote_from_top_k(self):
+        class ReversedReranker:
+            def rank(self, query, documents):
+                return list(reversed(range(len(documents))))
+
+        models = OfflineModels()
+        models.rerank = ReversedReranker()
+        engine = Retriever(Corpus(), models, DEMO / "images")
+        result = AgentLoop(engine).answer("水闸控制杆还在缓慢移动", limit=1)
+        self.assertEqual(result["ranking"], "text_rerank")
+        self.assertEqual(result["mode"], "extractive")
+        self.assertEqual(result["answer_section_ids"], ["SEC_03_04_03"])
+        self.assertEqual(result["citations"][0]["line_id"], "DLG_03_04_025")
+
+    def test_evaluation_checks_final_answer_and_citations(self):
+        report = evaluate(self.engine, DEFAULT_CASES)
+        rows = {row["id"]: row for row in report["results"]}
+        self.assertEqual(rows["restored-chamber"]["answer_mode"], "extractive")
+        self.assertEqual(rows["restored-chamber"]["answer_sections"], ["SEC_03_04_04"])
+        self.assertEqual(rows["unrelated-question"]["answer_mode"], "insufficient")
+        self.assertEqual(rows["unrelated-question"]["citation_line_ids"], [])
+        self.assertEqual(report["metrics"]["answer_accuracy"], 1)
+        self.assertEqual(report["metrics"]["citation_speaker_accuracy"], 1)
 
     def test_without_ocr_visual_reranker_receives_image_and_scene_candidates(self):
         class Reranker:

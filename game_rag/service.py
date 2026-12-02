@@ -38,6 +38,7 @@ class AgentLoop:
 
     def answer(self, query, image=None, limit=5, scope="all"):
         info = self.engine.retrieve(query, image, limit, supplement=True, scope=scope)
+        info["answer_section_ids"] = []
         sections = info["sections"]
         if info["evidence"]["status"] == "conflicting":
             return {**info, "answer": "问题、字幕或画面的线索指向不同场景。可在候选场景中核对原文。",
@@ -46,30 +47,35 @@ class AgentLoop:
             return {**info, "answer": "现有资料中证据不足。试试角色名、原始台词或更清晰的截图。",
                     "mode": "insufficient"}
         aggregate = any(word in query for word in ("哪些", "所有", "汇总", "经历"))
-        focus = sections[:3] if aggregate else sections[:1]
+        focus = sections if info["participation_query"] else sections[:3] if aggregate else sections[:1]
         focus_ids = {scene["section_id"] for scene in focus}
         selected = [quote for quote in info["citations"] if quote["section_id"] in focus_ids]
         if self.engine.models.chat:
-            generated = self.generate(query, info["clues"]["ocr"], focus, selected)
+            generated = self.generate(
+                query, info["clues"]["ocr"], focus, selected, info["clues"]["target_character_ids"]
+            )
             if generated:
                 answer, citations = generated
-                return {**info, "answer": answer, "citations": citations, "mode": "generated"}
+                return {**info, "answer": answer, "citations": citations, "mode": "generated",
+                        "answer_section_ids": list(dict.fromkeys(quote["section_id"] for quote in citations))}
         paragraphs = []
         for scene in focus:
             sid = scene["section_id"]
             refs = " ".join(f"[{quote['line_id']}]" for quote in selected if quote["section_id"] == sid)
             summary = scene.get("summary") or "可在场景中查看原始对白"
             paragraphs.append(f"《{scene['title']}》\n{summary} {refs}".rstrip())
-        return {**info, "answer": "\n\n".join(paragraphs), "citations": selected, "mode": "extractive"}
+        return {**info, "answer": "\n\n".join(paragraphs), "citations": selected, "mode": "extractive",
+                "answer_section_ids": [scene["section_id"] for scene in focus]}
 
-    def generate(self, query, ocr, scenes, quotes):
+    def generate(self, query, ocr, scenes, quotes, target_characters=()):
         story = self.engine.story
         evidence = {q["line_id"]: q for q in quotes}
         remaining = 6000
         for scene in scenes:
             for line in scene["dialogues"]:
                 size = len(line["text"]) + 80
-                if line["line_id"] not in evidence and remaining >= size:
+                if (line["line_id"] not in evidence and remaining >= size
+                        and (not target_characters or line["speaker_id"] in target_characters)):
                     evidence[line["line_id"]] = story.citation(scene["section_id"], line)
                     remaining -= size
         payload = {
