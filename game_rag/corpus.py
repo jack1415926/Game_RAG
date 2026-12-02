@@ -115,6 +115,16 @@ class Corpus:
             sid for sid, scene in self.scenes.items() if scene["source_type"] == scope
         }
 
+    def scene_entities(self, scene_ids):
+        characters, environments = set(), set()
+        for sid in scene_ids:
+            scene = self.scenes[sid]
+            characters.update(scene["character_ids"])
+            characters.update(line["speaker_id"] for line in scene["dialogues"]
+                              if line["line_type"] == "dialogue")
+            environments.add(scene["environment_id"])
+        return characters, environments
+
     def story_counts(self, children):
         main_scenes = sum(scene["source_type"] == "main" for scene in self.scenes.values())
         main_chunks = sum(chunk["source_type"] == "main" for chunk in children)
@@ -174,6 +184,10 @@ def make_chunks(corpus, count_tokens=None):
                      deviation + ((size - 225) / 225) ** 2),
                     end,
                 ))
+                # Allow slack for token merges near the target and keep an oversized
+                # candidate when a whole record or its overlap exceeds the target.
+                if size > 320 and end > start + 1:
+                    break
             best[start] = min(options)
         start, ordinal = 0, 1
         while start < n:

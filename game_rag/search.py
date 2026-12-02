@@ -10,6 +10,11 @@ from .corpus import make_chunks, token_counter
 from .models import VectorIndex
 
 
+QUESTION_WORDS = re.compile(
+    r"为什么|为何|怎么会|如何|是谁|谁|什么原因|多少|哪一天|什么时候|在哪里|是否|会不会|能不能|吗"
+)
+
+
 def normalize(text):
     return unicodedata.normalize("NFKC", text).casefold()
 
@@ -103,11 +108,12 @@ class StorySearch:
             for sid, scene in corpus.scenes.items()
         }
         self.scene_terms = {sid: set(terms(text)) for sid, text in self.scene_text.items()}
+        self.scene_context_terms = {sid: set(words) for sid, words in self.scene_terms.items()}
         for key, doc in self.documents.items():
             if key not in self.chunk_lines:
                 profile_terms = set(terms(doc.text))
                 for sid in doc.scenes:
-                    self.scene_terms[sid].update(profile_terms)
+                    self.scene_context_terms[sid].update(profile_terms)
         self.vector = None
         if models.text:
             self.vector = VectorIndex(
@@ -183,6 +189,14 @@ class StorySearch:
         return self.text_search(query, use_dense, allowed_scenes)[0]
 
     def text_search(self, query, use_dense=True, allowed_scenes=None):
+        identifier = query.strip()
+        if identifier in self.corpus.lines:
+            identifier = self.corpus.lines[identifier][0]
+        if identifier in self.corpus.scenes:
+            eligible = allowed_scenes is None or identifier in allowed_scenes
+            return ({"identifier": (4, [identifier])} if eligible else {}), [], []
+        if allowed_scenes is not None and not allowed_scenes:
+            return {}, [], []
         exact = self.exact_lines(query)
         scores = self.bm25.scores(query)
         if allowed_scenes is not None:
@@ -230,9 +244,8 @@ class StorySearch:
             routes["ocr_dialogue"] = (0.75, [self.corpus.lines[lid][0] for lid in line_ids])
         return routes, line_ids, dense_support
 
-    def supports_text(self, query, scene_id):
+    def supports_text(self, query, scene_id, allow_context=True):
         query_terms = set(terms(query))
-        shared = len(query_terms & self.scene_terms[scene_id])
         scene = self.corpus.scenes[scene_id]
         if query and compact(query) in {compact(scene["title"]), compact(scene["section_id"])}:
             return True
@@ -240,7 +253,26 @@ class StorySearch:
             scene["character_ids"]
         ):
             return True
-        return shared >= 2 and shared / max(1, len(query_terms)) >= 0.40
+        if QUESTION_WORDS.search(query):
+            return self.supports_question(query, self.scene_terms[scene_id])
+        evidence_terms = self.scene_context_terms[scene_id] if allow_context else self.scene_terms[scene_id]
+        shared = len(query_terms & evidence_terms)
+        return shared >= 2 and shared / len(query_terms) >= 0.40
+
+    def supports_question(self, query, evidence_terms):
+        parts = QUESTION_WORDS.split(normalize(query))
+        names = [
+            normalize(name) for key in self.entities(query, self.corpus.characters)
+            for name in (self.corpus.characters[key]["name"], *self.corpus.characters[key].get("aliases", []))
+            if name
+        ]
+        subjects = re.compile("|".join(map(re.escape, sorted(names, key=len, reverse=True)))) if names else None
+        if subjects:
+            parts = [subjects.sub(" ", part) for part in parts]
+        claims = [set(terms(part)) for part in parts if compact(part) not in {"", "的", "是", "在"}]
+        return bool(claims) and all(
+            len(words & evidence_terms) >= max(1, len(words) * 0.55) for words in claims
+        )
 
     def supplement(self, query, ocr, allowed_scenes):
         phrases = list(dict.fromkeys(
@@ -277,6 +309,7 @@ class StorySearch:
 
     def citations(self, query, scene_ids, phrases=(), preferred_lines=(), target_characters=()):
         exact = {lid for phrase in (query, *phrases) for lid in self.exact_lines(phrase)}
+        exact.update(phrase.strip() for phrase in phrases if phrase.strip() in self.corpus.lines)
         preferred = set(preferred_lines)
         scores = self.line_bm25.scores(query)
         result = []

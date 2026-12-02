@@ -60,23 +60,31 @@ class ModelContractTests(unittest.TestCase):
         class Chat:
             def __init__(self):
                 self.line = "DLG_03_04_014"
+                self.answer = "瑟芙琳现身后承认，自己曾主动取出潮芯，因为系统连续发出了与真实潮位不符的信号"
 
             def post(self, **payload):
                 return {"choices": [{"message": {"content": json.dumps({
-                    "answer": f"瑟芙琳曾主动取出潮芯 [{self.line}]",
+                    "answer": f"{self.answer} [{self.line}]",
                     "line_ids": [self.line],
                 })}}]}
 
         models = OfflineModels()
         models.chat = Chat()
         agent = AgentLoop(Retriever(Corpus(), models, DEMO / "images"))
-        valid = agent.answer("你主动取出了潮芯")
+        valid = agent.answer("谁主动取出了潮芯？")
         self.assertEqual(valid["mode"], "generated")
         self.assertEqual(valid["citations"][0]["line_id"], "DLG_03_04_014")
         models.chat.line = "FABRICATED"
-        invalid = agent.answer("你主动取出了潮芯")
+        invalid = agent.answer("谁主动取出了潮芯？")
         self.assertEqual(invalid["mode"], "extractive")
         self.assertNotIn("FABRICATED", invalid["answer"])
+        models.chat.line = "DLG_03_04_014"
+        for text in ("迦朔主动取出了潮芯", "证据不足，无法确定是谁取出潮芯", "先别把潮芯装回去"):
+            with self.subTest(text=text):
+                models.chat.answer = text
+                rejected = agent.answer("谁主动取出了潮芯？")
+                self.assertEqual(rejected["mode"], "extractive")
+                self.assertNotIn(text, rejected["answer"])
 
     def test_api_contracts(self):
         def respond(request):

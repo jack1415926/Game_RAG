@@ -116,7 +116,9 @@ async function search(sample = false) {
       throw new Error(typeof result.detail === "string" ? result.detail : "请检查输入长度和截图格式");
     }
     show(result);
-    status.textContent = result.sections.length ? "找到 " + result.sections.length + " 个相关场景" : "";
+    status.textContent = result.participation_total > result.sections.length
+      ? "展示 " + result.sections.length + " / " + result.participation_total + " 个相关场景"
+      : result.sections.length ? "找到 " + result.sections.length + " 个相关场景" : "";
   } catch (error) {
     status.className = "feedback error";
     status.textContent = error.message;

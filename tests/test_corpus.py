@@ -1,9 +1,13 @@
+from copy import deepcopy
 from pathlib import Path
 from shutil import copyfile
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import Mock, patch
 
-from game_rag.corpus import Corpus, DEMO, ROOT, make_chunks
+from PIL import Image
+
+from game_rag.corpus import Corpus, DEMO, ROOT, make_chunks, token_counter
 from game_rag.retrieval import Retriever
 from game_rag.service import AgentLoop
 from test_search import OfflineModels
@@ -53,6 +57,29 @@ class ChunkTests(unittest.TestCase):
             main = agent.answer("我会把失物登记簿放回码头值班室", scope="main")
             self.assertTrue(all(scene["source_type"] == "main" for scene in main["sections"]))
             self.assertFalse(any(quote["line_id"].startswith("LINE_CHAR") for quote in main["citations"]))
+            outside = agent.answer("LINE_CHAR_SEFLIN_02", scope="main")
+            self.assertEqual(outside["sections"], [])
+            self.assertEqual(agent.answer("朔音", scope="character_story")["clues"]["character_ids"], [])
+            with patch("game_rag.vision.recognize", return_value="朔音 水闸廊道"):
+                screenshot = agent.answer("", Image.new("RGB", (64, 64), "white"), scope="character_story")
+            self.assertEqual(screenshot["clues"]["character_ids"], [])
+            self.assertEqual(screenshot["clues"]["environment_ids"], [])
+
+    def test_long_scene_uses_a_bounded_candidate_window_and_preserves_records(self):
+        corpus = Corpus()
+        sid = "SEC_03_04_03"
+        scene = deepcopy(corpus.scenes[sid])
+        corpus.scenes = {sid: scene}
+        sample = scene["dialogues"]
+        scene["dialogues"] = [
+            dict(sample[i % len(sample)], line_id=f"line-{i}", sequence_no=i) for i in range(200)
+        ]
+        scene["dialogues"][100]["text"] *= 12
+        measured = Mock(wraps=token_counter())
+        chunks = make_chunks(corpus, measured)
+        self.assertLess(measured.call_count, 1500)
+        recovered = [lid for chunk in chunks for lid in chunk["original_line_ids"]]
+        self.assertEqual(recovered, [line["line_id"] for line in scene["dialogues"]])
 
 
 if __name__ == "__main__":

@@ -8,6 +8,7 @@ from time import perf_counter
 from PIL import Image, ImageEnhance
 
 from .corpus import ROOT, read_json
+from .search import compact
 from .service import AgentLoop
 from .vision import read_image
 
@@ -55,11 +56,16 @@ def evaluate(engine, cases_path):
         answered = result["mode"] != "insufficient"
         expected_sections = set(case.get("answer_sections", case.get("sections", [])))
         answer_sections = set(result["answer_section_ids"])
-        if "answerable" in case or expected_sections:
+        expected_facts = case.get("answer_contains", [])
+        if "answerable" in case or expected_sections or expected_facts:
             expected_answered = case.get("answerable", True)
+            answer = compact(result["answer"])
+            correct_facts = all(compact(fact) in answer for fact in expected_facts)
             score("answer_accuracy", answered == expected_answered and (
-                not answered or not expected_sections or bool(answer_sections & expected_sections)
+                not answered or (correct_facts and (not expected_sections or bool(answer_sections & expected_sections)))
             ))
+            if expected_facts:
+                score("answer_fact_accuracy", answered and correct_facts)
             if expected_answered and case.get("answer_sections"):
                 score("answer_section_recall", len(answer_sections & expected_sections) / len(expected_sections))
         citations = result["citations"] if answered else []

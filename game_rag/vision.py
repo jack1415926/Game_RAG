@@ -158,7 +158,7 @@ class Vision:
         semantic = []
         if self.vector and self.vector.index is not None:
             vector, = self.embed([{"image": data_uri(image)}])
-            semantic = self.vector.search(vector, len(self.vector.ids))
+            semantic = self.vector.search_with_scores(vector, len(self.vector.ids))
         return distances, semantic
 
     def entity_matches(self, distances, semantic, role, image_hits):
@@ -182,32 +182,50 @@ class Vision:
     def presearch(self, image, story, allowed_scenes=None):
         if image is None:
             return {"ocr": "", "image_ids": [], "close_image_ids": [],
+                    "strong_image_scene": None,
                     "character_ids": [], "environment_ids": [], "appearances": [], "line_ids": []}, {}, []
         allowed_assets = {aid for aid in self.paths if allowed_scenes is None
                           or self.corpus.assets[aid]["scene_id"] in allowed_scenes}
         with ThreadPoolExecutor(max_workers=2) as pool:
             dialogue = pool.submit(self.dialogue_matches, image, story, allowed_scenes)
-            distances, semantic = self.image_signals(image, allowed_assets)
+            distances, scored = self.image_signals(image, allowed_assets)
             if allowed_scenes is not None:
-                scenes = [self.corpus.scenes[sid] for sid in allowed_scenes]
+                characters, environments = self.corpus.scene_entities(allowed_scenes)
                 eligible = {
                     "assets": allowed_assets,
-                    "characters": {cid for scene in scenes for cid in scene["character_ids"]},
-                    "environments": {scene["environment_id"] for scene in scenes},
+                    "characters": characters,
+                    "environments": environments,
                 }
-                semantic = [candidate for candidate in semantic if candidate[1] in eligible[candidate[0]]]
+                scored = [(key, score) for key, score in scored if key[1] in eligible[key[0]]]
+            semantic = [key for key, _ in scored]
             near = ranked({aid: -distance for aid, distance in distances.items() if distance < 0.10}, 10)
             close = [aid for aid in near if distances[aid] < 0.04]
             assets = [aid for role, aid, _ in semantic if role == "assets" and aid in allowed_assets][:10]
+            scene_scores = {}
+            for (role, aid, _), score in scored:
+                if role == "assets" and aid in allowed_assets:
+                    scene_scores.setdefault(self.corpus.assets[aid]["scene_id"], score)
+            strongest = ranked(scene_scores, 2)
+            strong_scene = None
+            if strongest and scene_scores[strongest[0]] >= 0.75 and (
+                len(strongest) == 1 or scene_scores[strongest[0]] - scene_scores[strongest[1]] >= 0.06
+            ):
+                strong_scene = strongest[0]
             image_hits = fuse([(1, near), (1, assets)], 10)
             characters = pool.submit(self.entity_matches, distances, semantic, "characters", image_hits)
             environment_ids, _ = self.entity_matches(distances, semantic, "environments", image_hits)
             character_ids, descriptions = characters.result()
             ocr, routes, line_ids, dense_support = dialogue.result()
+        ocr_characters = story.entities(ocr, self.corpus.characters)
+        ocr_environments = story.entities(ocr, self.corpus.environments)
+        if allowed_scenes is not None:
+            ocr_characters = [cid for cid in ocr_characters if cid in eligible["characters"]]
+            ocr_environments = [eid for eid in ocr_environments if eid in eligible["environments"]]
         return {
             "ocr": ocr, "image_ids": image_hits, "close_image_ids": close,
-            "character_ids": fuse([(1, character_ids), (2, story.entities(ocr, self.corpus.characters))], 5),
-            "environment_ids": fuse([(1, environment_ids), (2, story.entities(ocr, self.corpus.environments))], 5),
+            "strong_image_scene": strong_scene,
+            "character_ids": fuse([(1, character_ids), (2, ocr_characters)], 5),
+            "environment_ids": fuse([(1, environment_ids), (2, ocr_environments)], 5),
             "appearances": [
                 {"character_id": cid, "variant_id": vid,
                  "description": self.prototypes[("characters", cid, vid)]}
