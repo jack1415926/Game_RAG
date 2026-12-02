@@ -36,10 +36,13 @@ class AgentLoop:
     def __init__(self, retriever):
         self.engine = retriever
 
-    def answer(self, query, image=None, limit=5):
-        info = self.engine.retrieve(query, image, limit, supplement=True)
+    def answer(self, query, image=None, limit=5, scope="all"):
+        info = self.engine.retrieve(query, image, limit, supplement=True, scope=scope)
         sections = info["sections"]
-        if not sections:
+        if info["evidence"]["status"] == "conflicting":
+            return {**info, "answer": "问题、字幕或画面的线索指向不同场景。可在候选场景中核对原文。",
+                    "mode": "insufficient"}
+        if info["evidence"]["status"] != "supported":
             return {**info, "answer": "现有资料中证据不足。试试角色名、原始台词或更清晰的截图。",
                     "mode": "insufficient"}
         aggregate = any(word in query for word in ("哪些", "所有", "汇总", "经历"))

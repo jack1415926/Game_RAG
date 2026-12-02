@@ -54,9 +54,20 @@ class Endpoint:
 
     def rank(self, query, documents):
         response = self.post(query=query, documents=documents, top_n=len(documents))
+        return self.rank_indexes(response, len(documents))
+
+    def rank_image(self, image, documents):
+        response = self.post(
+            input={"query": {"image": image}, "documents": documents},
+            parameters={"top_n": len(documents)},
+        )
+        return self.rank_indexes(response.get("output", {}) if isinstance(response, dict) else {}, len(documents))
+
+    def rank_indexes(self, response, count):
         try:
             indexes = [row["index"] for row in response["results"]]
-            if sorted(indexes) != list(range(len(documents))):
+            if (any(type(index) is not int for index in indexes)
+                    or sorted(indexes) != list(range(count))):
                 raise ValueError("rerank indexes do not match inputs")
             return indexes
         except (TypeError, KeyError, ValueError) as exc:
@@ -71,6 +82,7 @@ class Models:
             self.text = Endpoint("TEXT_EMBED", self.client)
             self.visual = Endpoint("VISUAL_EMBED", self.client)
             self.rerank = Endpoint("RERANK", self.client)
+            self.visual_rerank = Endpoint("VISUAL_RERANK", self.client)
             self.chat = Endpoint("CHAT", self.client)
         except ValueError:
             self.client.close()
@@ -139,8 +151,12 @@ class VectorIndex:
         return True
 
     def search(self, vector, limit):
+        return [key for key, _ in self.search_with_scores(vector, limit)]
+
+    def search_with_scores(self, vector, limit):
         matrix = self.matrix([vector])
         if matrix.shape[1] != self.index.d:
             raise ModelError("Query and index embedding dimensions differ")
         scores, rows = self.index.search(matrix, min(limit, len(self.ids)))
-        return [self.ids[row] for score, row in zip(scores[0], rows[0]) if row >= 0 and score > 0]
+        return [(self.ids[row], float(score)) for score, row in zip(scores[0], rows[0])
+                if row >= 0 and score > 0]

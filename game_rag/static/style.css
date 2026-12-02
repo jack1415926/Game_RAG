@@ -21,13 +21,14 @@ label { display: block; margin-bottom: 8px; font-weight: 600; }
 label span { margin-left: .5em; color: var(--muted); font-weight: 400; font-size: .78rem; }
 textarea { width: 100%; resize: vertical; padding: 13px 15px; font: inherit; color: inherit; background: #122025; border: 1px solid var(--line); border-radius: 10px; }
 textarea::placeholder { color: #9daea9; }
+select { font: inherit; color: inherit; background: #122025; border: 1px solid var(--line); padding: 6px 8px; border-radius: 8px; }
 .controls { display: flex; align-items: end; justify-content: space-between; margin-top: 14px; gap: 14px; }
 .upload { min-width: 0; }
 input[type=file] { color: var(--muted); font: inherit; font-size: .85rem; max-width: 100%; }
 button, input::file-selector-button { cursor: pointer; font: inherit; color: inherit; border: 1px solid var(--line); padding: 8px 12px; border-radius: 8px; background: #203038; }
 button:hover, input::file-selector-button:hover { background: #2a4047; }
 button:disabled { opacity: .65; cursor: progress; }
-button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .primary { flex-shrink: 0; background: var(--accent); border-color: var(--accent); color: #14251d; font-weight: 700; padding: 10px 20px; }
 .primary:hover { background: #d4f1d8; }
 .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }

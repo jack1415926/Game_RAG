@@ -1,6 +1,6 @@
 """FastAPI entry point and static internal query interface."""
 from contextlib import asynccontextmanager
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
@@ -67,7 +67,12 @@ def create_app(source=None, images=None):
         return {"status": "ready", "sections": len(engine.corpus.scenes),
                 "chunks": len(engine.story.chunks), "tokenizer": request.app.state.tokenizer,
                 "demo": engine.vision.paths.get("AST_03_04_006") == DEMO / "images/AST_03_04_006.png",
+                **engine.corpus.story_counts(engine.story.chunks),
                 **engine.capabilities()}
+
+    @app.get("/api/character-stories")
+    def character_stories(request: Request):
+        return list(request.app.state.engine.corpus.character_stories.values())
 
     @app.get("/api/assets/{asset_id}")
     def asset(asset_id: str, request: Request):
@@ -82,6 +87,7 @@ def create_app(source=None, images=None):
         question: Annotated[str, Form(max_length=1500)] = "",
         image: Annotated[UploadFile | None, File()] = None,
         top_k: Annotated[int, Form(ge=1, le=8)] = 5,
+        scope: Annotated[Literal["all", "main", "character_story"], Form()] = "all",
     ):
         question = question.strip()
         data = None
@@ -100,7 +106,7 @@ def create_app(source=None, images=None):
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
         try:
-            return await run_in_threadpool(request.app.state.agent.answer, question, frame, top_k)
+            return await run_in_threadpool(request.app.state.agent.answer, question, frame, top_k, scope)
         except ModelError as exc:
             raise HTTPException(502, str(exc)) from exc
 

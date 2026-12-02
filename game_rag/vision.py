@@ -66,6 +66,17 @@ class Vision:
     def __init__(self, corpus, models, directory=DEMO / "images", load_index=True):
         self.corpus, self.models = corpus, models
         self.paths, self.features, self.captions, hashes = {}, {}, {}, {}
+        self.prototypes = {}
+        for cid, char in corpus.characters.items():
+            if char.get("appearance"):
+                self.prototypes[("characters", cid, "")] = f"{char['name']}：{char['appearance']}"
+            for index, variant in enumerate(char.get("appearance_variants", [])):
+                vid = variant.get("variant_id") or f"{index + 1}"
+                self.prototypes[("characters", cid, vid)] = f"{char['name']}：{variant['description']}"
+        for eid, env in corpus.environments.items():
+            traits = "；".join([env.get("description", ""), *env.get("visual_traits", [])]).strip("；")
+            if traits:
+                self.prototypes[("environments", eid, "")] = f"{env['name']}：{traits}"
         for path in sorted(Path(directory).glob("*")):
             if (path.suffix.lower() not in {".png", ".jpeg", ".jpg", ".webp"}
                     or path.stem not in corpus.assets or not path.is_file()):
@@ -88,10 +99,11 @@ class Vision:
             ])
         self.bm25 = BM25(self.captions)
         self.vector = None
-        if models.visual and self.paths:
+        if models.visual and (self.paths or self.prototypes):
+            keys = [("assets", aid, "") for aid in self.paths] + list(self.prototypes)
             self.vector = VectorIndex(
-                models.index_dir / "visual.npz", self.paths,
-                [models.visual.url, models.visual.model, hashes],
+                models.index_dir / "visual.npz", keys,
+                [models.visual.url, models.visual.model, hashes, list(self.prototypes.values())],
             )
             if load_index:
                 self.vector.load()
@@ -107,58 +119,98 @@ class Vision:
             raise ModelError("VISUAL_EMBED returned invalid embeddings") from exc
 
     def build_index(self):
-        images = [{"image": data_uri(read_image(path.read_bytes()))} for path in self.paths.values()]
         vectors = []
-        for start in range(0, len(images), 5):
-            vectors.extend(self.embed(images[start:start + 5]))
+        paths = list(self.paths.values())
+        for start in range(0, len(paths), 5):
+            vectors.extend(self.embed([
+                {"image": data_uri(read_image(path.read_bytes()))} for path in paths[start:start + 5]
+            ]))
+        descriptions = list(self.prototypes.values())
+        for start in range(0, len(descriptions), 20):
+            vectors.extend(self.embed([{"text": text} for text in descriptions[start:start + 20]]))
         self.vector.build(vectors)
         return len(vectors)
 
-    def text_matches(self, query, limit=10, use_dense=True):
-        lexical = ranked(self.bm25.scores(query), limit)
+    def text_matches(self, query, limit=10, use_dense=True, allowed_assets=None):
+        def allowed(aid):
+            return allowed_assets is None or aid in allowed_assets
+
+        lexical = ranked({aid: score for aid, score in self.bm25.scores(query).items() if allowed(aid)}, limit)
         semantic = []
-        if use_dense and self.vector and self.vector.index is not None:
+        if use_dense and self.paths and self.vector and self.vector.index is not None:
             vector, = self.embed([{"text": query}])
-            semantic = self.vector.search(vector, limit)
+            semantic = [key for role, key, _ in self.vector.search(vector, len(self.vector.ids))
+                        if role == "assets" and allowed(key)][:limit]
         return fuse([(1, semantic), (1, lexical)], limit)
 
-    def image_matches(self, image, limit=10):
+    def image_signals(self, image, allowed_assets):
         feature = preview_features(image)
         distances = {aid: float(np.abs(feature - reference).mean())
-                     for aid, reference in self.features.items()}
-        # Color/layout proximity is only a fallback for near-duplicate references.
-        near = ranked({aid: -distance for aid, distance in distances.items() if distance < 0.10}, limit)
+                     for aid, reference in self.features.items() if aid in allowed_assets}
         semantic = []
         if self.vector and self.vector.index is not None:
             vector, = self.embed([{"image": data_uri(image)}])
-            semantic = self.vector.search(vector, limit)
-        return fuse([(1, near), (1, semantic)], limit)
+            semantic = self.vector.search(vector, len(self.vector.ids))
+        return distances, semantic
 
-    def entities_from_image(self, image_hits, role):
-        scores = {}
-        for position, aid in enumerate(image_hits, 1):
-            asset = self.corpus.assets[aid]
-            candidates = (asset["character_ids"] if role == "characters"
-                          else [asset["environment_id"]])
-            preferred = "character_portrait" if role == "characters" else "background"
-            for key in candidates:
-                score = (1.5 if asset["asset_type"] == preferred else 1) / position
-                scores[key] = max(scores.get(key, 0), score)
-        return ranked(scores, 5)
+    def entity_matches(self, distances, semantic, role, image_hits):
+        direct_type = "character_portrait" if role == "characters" else "background"
+        local = ranked({aid: -distance for aid, distance in distances.items() if distance < 0.10
+                        and self.corpus.assets[aid]["asset_type"] == direct_type}, 5)
+        visual_refs = [aid for group, aid, _ in semantic if group == "assets" and aid in distances
+                       and self.corpus.assets[aid]["asset_type"] == direct_type][:5]
+        descriptions = [(eid, variant) for group, eid, variant in semantic if group == role][:5]
 
-    def presearch(self, image, story):
+        def linked(asset_ids):
+            ids = []
+            for aid in asset_ids:
+                asset = self.corpus.assets[aid]
+                ids.extend(asset["character_ids"] if role == "characters" else [asset["environment_id"]])
+            return ids
+
+        return fuse([(2, linked(local)), (2, linked(visual_refs)),
+                     (2, [eid for eid, _ in descriptions]), (1, linked(image_hits))], 5), descriptions
+
+    def presearch(self, image, story, allowed_scenes=None):
         if image is None:
-            return {"ocr": "", "image_ids": [], "character_ids": [], "environment_ids": []}
-        with ThreadPoolExecutor(max_workers=4) as pool:
-            ocr = pool.submit(recognize, image)
-            image_hits = pool.submit(self.image_matches, image)
+            return {"ocr": "", "image_ids": [], "close_image_ids": [],
+                    "character_ids": [], "environment_ids": [], "appearances": [], "line_ids": []}, {}, []
+        allowed_assets = {aid for aid in self.paths if allowed_scenes is None
+                          or self.corpus.assets[aid]["scene_id"] in allowed_scenes}
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            dialogue = pool.submit(self.dialogue_matches, image, story, allowed_scenes)
+            distances, semantic = self.image_signals(image, allowed_assets)
+            if allowed_scenes is not None:
+                scenes = [self.corpus.scenes[sid] for sid in allowed_scenes]
+                eligible = {
+                    "assets": allowed_assets,
+                    "characters": {cid for scene in scenes for cid in scene["character_ids"]},
+                    "environments": {scene["environment_id"] for scene in scenes},
+                }
+                semantic = [candidate for candidate in semantic if candidate[1] in eligible[candidate[0]]]
+            near = ranked({aid: -distance for aid, distance in distances.items() if distance < 0.10}, 10)
+            close = [aid for aid in near if distances[aid] < 0.04]
+            assets = [aid for role, aid, _ in semantic if role == "assets" and aid in allowed_assets][:10]
+            image_hits = fuse([(1, near), (1, assets)], 10)
+            characters = pool.submit(self.entity_matches, distances, semantic, "characters", image_hits)
+            environment_ids, _ = self.entity_matches(distances, semantic, "environments", image_hits)
+            character_ids, descriptions = characters.result()
+            ocr, routes, line_ids, dense_support = dialogue.result()
+        return {
+            "ocr": ocr, "image_ids": image_hits, "close_image_ids": close,
+            "character_ids": fuse([(1, character_ids), (2, story.entities(ocr, self.corpus.characters))], 5),
+            "environment_ids": fuse([(1, environment_ids), (2, story.entities(ocr, self.corpus.environments))], 5),
+            "appearances": [
+                {"character_id": cid, "variant_id": vid,
+                 "description": self.prototypes[("characters", cid, vid)]}
+                for cid, vid in descriptions if vid
+            ],
+            "line_ids": line_ids,
+        }, routes, dense_support
 
-            def candidates(role, entries):
-                from_image = self.entities_from_image(image_hits.result(), role)
-                from_ocr = story.entities(ocr.result(), entries)
-                return fuse([(1, from_image), (2, from_ocr)], 5)
-
-            characters = pool.submit(candidates, "characters", self.corpus.characters)
-            environments = pool.submit(candidates, "environments", self.corpus.environments)
-            return {"ocr": ocr.result(), "image_ids": image_hits.result(),
-                    "character_ids": characters.result(), "environment_ids": environments.result()}
+    @staticmethod
+    def dialogue_matches(image, story, allowed_scenes):
+        ocr = recognize(image)[:1500]
+        if not ocr:
+            return "", {}, [], []
+        return ocr, *story.ocr_routes(ocr, allowed_scenes)

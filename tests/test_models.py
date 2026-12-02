@@ -47,7 +47,7 @@ class ModelContractTests(unittest.TestCase):
                                      index_dir=Path(directory), rerank=None, chat=None)
             engine = Retriever(corpus, models, images, load_index=False)
             self.assertEqual(engine.story.build_index(), 26)
-            self.assertEqual(engine.vision.build_index(), 8)
+            self.assertEqual(engine.vision.build_index(), 29)
             engine = Retriever(corpus, models, images)
             frame = read_image((images / "AST_03_04_006.png").read_bytes())
             result = engine.retrieve("水闸控制杆还在缓慢移动", frame)
@@ -92,6 +92,10 @@ class ModelContractTests(unittest.TestCase):
             if request.url.path == "/vision":
                 self.assertEqual(payload["input"], {"contents": [{"text": "bell chamber"}]})
                 return httpx.Response(200, json={"output": {"embeddings": [{"index": 0, "embedding": [1, 2]}]}})
+            if request.url.path == "/visual-rerank":
+                self.assertEqual(payload["input"]["query"], {"image": "data:image/jpeg;base64,YQ=="})
+                self.assertEqual(payload["parameters"]["top_n"], 2)
+                return httpx.Response(200, json={"output": {"results": [{"index": 1}, {"index": 0}]}})
             return httpx.Response(429)
 
         config = {
@@ -99,11 +103,14 @@ class ModelContractTests(unittest.TestCase):
             "RERANK_URL": "https://example.test/reranks", "RERANK_MODEL": "rerank",
             "VISUAL_EMBED_URL": "https://example.test/vision", "VISUAL_EMBED_MODEL": "vision",
             "CHAT_URL": "https://example.test/chat", "CHAT_MODEL": "chat",
+            "VISUAL_RERANK_URL": "https://example.test/visual-rerank", "VISUAL_RERANK_MODEL": "visual",
         }
         with patch.dict("os.environ", config), httpx.Client(transport=httpx.MockTransport(respond)) as client:
             self.assertEqual(Endpoint("TEXT_EMBED", client).embed(["a", "b"]), [[1, 0], [0, 1]])
             self.assertEqual(Endpoint("RERANK", client).rank("a", ["a", "b"]), [1, 0])
-            models = type("VisualModel", (), {"visual": Endpoint("VISUAL_EMBED", client)})
+            self.assertEqual(Endpoint("VISUAL_RERANK", client).rank_image(
+                "data:image/jpeg;base64,YQ==", [{"text": "a"}, {"text": "b"}]), [1, 0])
+            models = SimpleNamespace(visual=Endpoint("VISUAL_EMBED", client), index_dir=Path("artifacts"))
             vision = Vision(Corpus(), models, directory="artifacts/no-reference-images")
             self.assertEqual(vision.embed([{"text": "bell chamber"}]), [[1, 2]])
             with self.assertRaisesRegex(ModelError, "CHAT returned HTTP 429"):

@@ -1,10 +1,11 @@
-"""Load stage JSON files and retain complete source scenes."""
+"""Load main stages and independent character stories with complete source scenes."""
 import json
 import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DEMO = ROOT / "data" / "demo"
+STORY_SCOPES = ("all", "main", "character_story")
 
 
 def read_json(path):
@@ -22,16 +23,45 @@ class Corpus:
         source = Path(source)
         paths = sorted(source.glob("*.json")) if source.is_dir() else [source]
         if not paths:
-            raise ValueError(f"No stage JSON files in {source}")
+            raise ValueError(f"No story JSON files in {source}")
         self.characters, self.environments, self.assets, self.scenes = {}, {}, {}, {}
         self.lines = {}
+        self.character_stories = {}
         stages = set()
         for path in paths:
             data = read_json(path)
-            chapter, stage = data["chapter"], data["stage"]
-            if stage["stage_id"] in stages:
-                raise ValueError(f"Duplicate stage ID: {stage['stage_id']}")
-            stages.add(stage["stage_id"])
+            if "character_story" in data:
+                if "chapter" in data or "stage" in data:
+                    raise ValueError(f"Choose a main stage or character story in {path.name}")
+                story = data["character_story"]
+                story_id = story["story_id"]
+                if story_id in self.character_stories:
+                    raise ValueError(f"Duplicate character story ID: {story_id}")
+                unlock = story.get("unlock", {})
+                if not isinstance(unlock, dict):
+                    raise ValueError(f"Invalid unlock metadata for {story_id}")
+                if "after_stage_id" in unlock and (not isinstance(unlock["after_stage_id"], str)
+                                                     or not unlock["after_stage_id"].strip()):
+                    raise ValueError(f"Invalid unlock stage for {story_id}")
+                scene_source = story["scenes"]
+                self.character_stories[story_id] = {
+                    "story_id": story_id, "title": story["title"], "character_id": story["character_id"],
+                    "unlock": unlock, "section_ids": [scene["section_id"] for scene in scene_source],
+                }
+                location = {"source_type": "character_story", "story_id": story_id, "story_unlock": unlock,
+                            "story_title": story["title"], "chapter_id": None, "chapter_title": None,
+                            "stage_id": None, "stage_title": None}
+            else:
+                chapter, stage = data["chapter"], data["stage"]
+                if stage["stage_id"] in stages:
+                    raise ValueError(f"Duplicate stage ID: {stage['stage_id']}")
+                stages.add(stage["stage_id"])
+                scene_source = stage["scenes"]
+                location = {
+                    "source_type": "main",
+                    "chapter_id": chapter["chapter_id"], "chapter_title": chapter["chapter_title"],
+                    "stage_id": stage["stage_id"], "stage_title": stage["stage_title"],
+                }
             for records, key, table in (
                 (data["characters"], "character_id", self.characters),
                 (data["environments"], "environment_id", self.environments),
@@ -43,14 +73,11 @@ class Corpus:
                 if asset_id in self.assets:
                     raise ValueError(f"Duplicate asset ID: {asset_id}")
                 self.assets[asset_id] = row
-            for scene in stage["scenes"]:
+            for scene in scene_source:
                 sid = scene["section_id"]
                 if sid in self.scenes:
                     raise ValueError(f"Duplicate scene ID: {sid}")
-                self.scenes[sid] = {
-                    "chapter_id": chapter["chapter_id"], "chapter_title": chapter["chapter_title"],
-                    "stage_id": stage["stage_id"], "stage_title": stage["stage_title"], **scene,
-                }
+                self.scenes[sid] = {**scene, **location}
                 last_sequence = None
                 for line in scene["dialogues"]:
                     lid, sequence = line["line_id"], line["sequence_no"]
@@ -77,6 +104,26 @@ class Corpus:
             self.environments[asset["environment_id"]]
             for cid in asset["character_ids"]:
                 self.characters[cid]
+        for story in self.character_stories.values():
+            self.characters[story["character_id"]]
+        self.main_stage_count = len(stages)
+
+    def scene_ids(self, scope):
+        if scope not in STORY_SCOPES:
+            raise ValueError(f"Invalid story scope: {scope}")
+        return None if scope == "all" else {
+            sid for sid, scene in self.scenes.items() if scene["source_type"] == scope
+        }
+
+    def story_counts(self, children):
+        main_scenes = sum(scene["source_type"] == "main" for scene in self.scenes.values())
+        main_chunks = sum(chunk["source_type"] == "main" for chunk in children)
+        return {
+            "main_stages": self.main_stage_count, "main_sections": main_scenes, "main_chunks": main_chunks,
+            "character_stories": len(self.character_stories),
+            "character_story_sections": len(self.scenes) - main_scenes,
+            "character_story_chunks": len(children) - main_chunks,
+        }
 
     def speaker(self, line):
         if line["line_type"] == "narration":
@@ -96,7 +143,11 @@ def make_chunks(corpus, count_tokens=None):
     count_tokens = count_tokens or token_counter()
     children = []
     for sid, scene in corpus.scenes.items():
-        prefix = f"章节：{scene['chapter_title']}\n关卡：{scene['stage_title']}\n场景：{scene['title']}\n\n"
+        if scene["source_type"] == "character_story":
+            heading = f"角色故事：{scene['story_title']}"
+        else:
+            heading = f"章节：{scene['chapter_title']}\n关卡：{scene['stage_title']}"
+        prefix = f"{heading}\n场景：{scene['title']}\n\n"
         lines = scene["dialogues"]
         rendered = [f"{corpus.speaker(line)}：{line['text']}" for line in lines]
         # Track the last dialogue across narration-only ranges.
@@ -134,6 +185,7 @@ def make_chunks(corpus, count_tokens=None):
                 "chunk_id": f"{sid}_CHILD_{ordinal:03d}",
                 "parent_scene_id": sid, "section_id": sid,
                 "chapter_id": scene["chapter_id"], "stage_id": scene["stage_id"],
+                "source_type": scene["source_type"],
                 "environment_id": scene["environment_id"],
                 "character_ids": list(dict.fromkeys(
                     line["speaker_id"] for line in carried + core if line["line_type"] == "dialogue"
@@ -142,5 +194,7 @@ def make_chunks(corpus, count_tokens=None):
                 "overlap_line_ids": [line["line_id"] for line in carried],
                 "index_text": text, "token_count": count_tokens(text),
             })
+            if scene["source_type"] == "character_story":
+                children[-1]["story_id"] = scene["story_id"]
             start, ordinal = end, ordinal + 1
     return children

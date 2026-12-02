@@ -25,6 +25,14 @@
       <label for="question">查询问题</label>
       <textarea id="question" name="question" maxlength="1500" rows="3" placeholder="例如：谁主动取出了潮芯？"></textarea>
       <div class="controls">
+        <div class="scope">
+          <label for="scope">资料范围</label>
+          <select id="scope" name="scope">
+            <option value="all">全部剧情</option>
+            <option value="main">主线剧情</option>
+            <option value="character_story">独立角色故事</option>
+          </select>
+        </div>
         <div class="upload">
           <label for="image">剧情截图 <span>可选</span></label>
           <input id="image" name="image" type="file" accept="image/png,image/jpeg,image/webp">

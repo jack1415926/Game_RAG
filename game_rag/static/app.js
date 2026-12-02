@@ -5,6 +5,7 @@ const status = document.querySelector("#feedback");
 const output = document.querySelector("#results");
 const question = document.querySelector("#question");
 const file = document.querySelector("#image");
+const scope = document.querySelector("#scope");
 const primary = form.querySelector(".primary");
 const sampleId = "AST_03_04_006";
 
@@ -37,6 +38,12 @@ function show(result) {
   for (const [ids, names, label] of candidates) {
     if (ids.length) answer.append(node("p", label + " · " + ids.map(id => names[id]).join("、"), "ocr"));
   }
+  if (result.clues.appearances.length) {
+    const appearances = node("details");
+    appearances.append(node("summary", "候选外观状态"));
+    for (const item of result.clues.appearances) appearances.append(node("p", item.description, "small"));
+    answer.append(appearances);
+  }
 
   if (result.citations.length) {
     const citations = card("引用原文");
@@ -52,8 +59,14 @@ function show(result) {
     const sections = card("完整场景");
     for (const scene of result.sections) {
       const entry = node("details");
+      const location = scene.source_type === "character_story"
+        ? ["角色故事", scene.story_title, scene.section_id]
+        : [scene.chapter_title, scene.stage_title, scene.section_id];
       entry.append(node("summary", scene.title),
-                   node("p", [scene.chapter_title, scene.stage_title, scene.section_id].join(" / "), "small"));
+                   node("p", location.join(" / "), "small"));
+      if (scene.story_unlock?.note || scene.story_unlock?.after_stage_id) {
+        entry.append(node("p", scene.story_unlock.note || "解锁关卡：" + scene.story_unlock.after_stage_id, "small"));
+      }
       for (const line of scene.dialogues) {
         const block = node("blockquote");
         const speaker = line.line_type === "narration" ? "旁白" :
@@ -89,6 +102,7 @@ async function search(sample = false) {
   status.textContent = "正在检索…";
   try {
     const fields = new FormData();
+    fields.set("scope", sample ? "main" : scope.value);
     if (!sample && question.value.trim()) fields.set("question", question.value.trim());
     if (!sample && file.files.length) fields.set("image", file.files[0]);
     if (sample) {
@@ -132,6 +146,8 @@ fetch("/api/health").then(response => {
     + " · " + data.sections + " 个场景";
   document.querySelector("#examples").hidden = !data.demo;
   document.querySelector(".hero").classList.toggle("demo-hero", data.demo);
+  scope.querySelector('[value="main"]').disabled = !data.main_sections;
+  scope.querySelector('[value="character_story"]').disabled = !data.character_story_sections;
 }).catch(() => {
   document.querySelector("#connection").textContent = "服务不可用";
 });

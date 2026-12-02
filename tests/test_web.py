@@ -13,7 +13,8 @@ class WebTests(unittest.TestCase):
         cls.env = patch.dict("os.environ", {
             key: "" for key in (
                 "TEXT_EMBED_URL", "TEXT_EMBED_MODEL", "VISUAL_EMBED_URL", "VISUAL_EMBED_MODEL",
-                "RERANK_URL", "RERANK_MODEL", "CHAT_URL", "CHAT_MODEL", "TEXT_TOKENIZER_PATH",
+                "RERANK_URL", "RERANK_MODEL", "VISUAL_RERANK_URL", "VISUAL_RERANK_MODEL",
+                "CHAT_URL", "CHAT_MODEL", "TEXT_TOKENIZER_PATH",
             )
         })
         cls.env.start()
@@ -24,12 +25,17 @@ class WebTests(unittest.TestCase):
         health = self.client.get("/api/health").json()
         self.assertEqual((health["sections"], health["chunks"]), (4, 17))
         self.assertFalse(health["text_vector"])
+        self.assertEqual((health["main_stages"], health["character_stories"]), (1, 0))
         result = self.client.post("/api/query", data={
             "question": "你主动取出了潮芯",
         }).json()
         self.assertEqual(result["mode"], "extractive")
         self.assertEqual(result["sections"][0]["section_id"], "SEC_03_04_02")
         self.assertEqual(result["citations"][0]["line_id"], "DLG_03_04_014")
+        self.assertEqual(self.client.get("/api/character-stories").json(), [])
+        scoped = self.client.post("/api/query", data={"question": "潮芯", "scope": "character_story"}).json()
+        self.assertEqual(scoped["sections"], [])
+        self.assertEqual(scoped["scope"], "character_story")
 
     def test_image_only_query(self):
         image = self.client.get("/api/assets/AST_03_04_006")

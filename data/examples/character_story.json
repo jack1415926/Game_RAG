@@ -1,0 +1,95 @@
+{
+  "character_story": {
+    "story_id": "CS_SEFLIN_01",
+    "title": "铃下的失物登记簿",
+    "character_id": "CHR_SEFLIN_004",
+    "unlock": {
+      "after_stage_id": "STG_03_04_01",
+      "note": "完成《无声的第七钟》后解锁。"
+    },
+    "scenes": [
+      {
+        "section_id": "SEC_CHAR_SEFLIN_01",
+        "title": "失物柜开门之前",
+        "summary": "钟室恢复运行后，瑟芙琳整理遗忘多年的失物登记簿，并恢复了码头的失物认领。",
+        "environment_id": "ENV_FOGTIDE_BELL_CHAMBER",
+        "character_ids": [
+          "CHR_SEFLIN_004"
+        ],
+        "visual_asset_ids": [],
+        "dialogues": [
+          {
+            "line_id": "LINE_CHAR_SEFLIN_01",
+            "sequence_no": 1,
+            "speaker_id": null,
+            "line_type": "narration",
+            "text": "晨光从钟室的高窗照进来。瑟芙琳从失物柜底层拿出一本潮湿的失物登记簿。"
+          },
+          {
+            "line_id": "LINE_CHAR_SEFLIN_02",
+            "sequence_no": 2,
+            "speaker_id": "CHR_SEFLIN_004",
+            "line_type": "dialogue",
+            "text": "我会把失物登记簿放回码头值班室。所有人都能在那里查到遗失的工具，也能给下一班留下认领便条。"
+          },
+          {
+            "line_id": "LINE_CHAR_SEFLIN_03",
+            "sequence_no": 3,
+            "speaker_id": "CHR_SEFLIN_004",
+            "line_type": "dialogue",
+            "text": "先从这只坏掉的铜铃开始吧。有人在铃柄上刻下了名字，等他再回来，我得把它交还给他。"
+          }
+        ]
+      }
+    ]
+  },
+  "characters": [
+    {
+      "character_id": "CHR_SEFLIN_004",
+      "name": "瑟芙琳",
+      "aliases": [
+        "钟塔守护者",
+        "瑟芙琳小姐"
+      ],
+      "role_type": "chapter_key_character",
+      "appearance": "成年女性，深海绿色长发，发梢呈浅青色，发型为低位侧编发，右耳佩戴银色潮汐形耳饰。穿着深蓝色长款礼仪外套，衣领和袖口饰有银色波纹纹样，内搭灰白色束腰服装，胸前佩戴钟塔守护者徽章。腰间挂有一枚铜色钥匙环，气质庄重而克制。",
+      "personality": "严谨、负责、自尊心强，习惯独自承担维修压力。对钟塔有深厚感情，但在面对系统性故障时过于相信自己的判断，曾因担忧引发恐慌而延迟报告问题。",
+      "background": "雾汐城潮汐钟塔的现任守护者，负责潮芯维护、主传导槽检修以及钟塔运行记录。她掌握旧式备用铜线的基本知识，却因长期依赖更新后的维修手册而忽略了已经很少使用的下层线路。",
+      "appearance_variants": [
+        {
+          "variant_id": "VAR_SEFLIN_STANDARD",
+          "state": "standard",
+          "description": "标准守护者装束，深蓝礼仪外套完整，银色耳饰与胸前徽章清晰可见，铜色钥匙环悬挂在腰间。"
+        },
+        {
+          "variant_id": "VAR_SEFLIN_REPAIR",
+          "state": "repair_mode",
+          "description": "外套袖口卷起，手套上沾有少量金属灰尘，腰间钥匙环仍然保留，头发因检修活动略显凌乱。"
+        }
+      ]
+    }
+  ],
+  "environments": [
+    {
+      "environment_id": "ENV_FOGTIDE_BELL_CHAMBER",
+      "name": "潮汐钟室",
+      "aliases": [
+        "钟室",
+        "钟塔内部",
+        "主传导槽检修室"
+      ],
+      "description": "位于潮汐钟塔中层的控制与维修空间。中央设有用于固定潮芯的主传导槽，周围分布青铜齿轮、导能管、机械表盘和检修平台。墙面记录着历次潮位校准数据，西侧通道连接下层水闸维护廊道。",
+      "visual_traits": [
+        "横版2D游戏室内背景",
+        "高耸的青铜齿轮结构",
+        "深蓝色金属墙壁",
+        "蓝青色导能管",
+        "中央空置的潮芯固定槽",
+        "银色锁扣与检修螺栓",
+        "墙面潮位刻度盘",
+        "透过高窗进入的冷色海雾光线"
+      ]
+    }
+  ],
+  "visual_assets": []
+}

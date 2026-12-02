@@ -2,7 +2,7 @@ import argparse
 import json
 from pathlib import Path
 
-from .corpus import Corpus, DEMO, make_chunks
+from .corpus import Corpus, DEMO, STORY_SCOPES, make_chunks
 
 
 def chunk_demo(source, output):
@@ -14,6 +14,7 @@ def chunk_demo(source, output):
         "records": len(corpus.lines), "tokens": sum(counts),
         "overlaps": sum(len(c["overlap_line_ids"]) for c in children),
         "outside_target": sum(not 150 <= count <= 300 for count in counts),
+        **corpus.story_counts(children),
     }
     if output:
         output.parent.mkdir(parents=True, exist_ok=True)
@@ -25,7 +26,7 @@ def chunk_demo(source, output):
 
 def main():
     parser = argparse.ArgumentParser(prog="python -m game_rag")
-    parser.add_argument("--source", type=Path, help="Stage JSON file or directory")
+    parser.add_argument("--source", type=Path, help="Story JSON file or directory")
     parser.add_argument("--images", type=Path, help="Directory containing reference images")
     commands = parser.add_subparsers(dest="command", required=True)
     chunk = commands.add_parser("chunk", help="Reproduce the o200k_base chunking experiment")
@@ -37,6 +38,7 @@ def main():
     inspect.add_argument("question", nargs="?", default="")
     inspect.add_argument("--image", type=Path)
     inspect.add_argument("--top-k", type=int, choices=range(1, 9), default=5)
+    inspect.add_argument("--scope", choices=STORY_SCOPES, default="all")
     args = parser.parse_args()
     if args.command == "chunk":
         chunk_demo(args.source, args.output)
@@ -52,7 +54,7 @@ def main():
             if args.command == "build-index":
                 built = {}
                 if engine.vision.vector is None and engine.models.visual:
-                    parser.error("VISUAL_EMBED is configured, but no matching reference images were found")
+                    parser.error("VISUAL_EMBED is configured, but no reference images or visual descriptions were found")
                 if engine.story.vector is not None:
                     built["text_vectors"] = engine.story.build_index()
                 if engine.vision.vector is not None:
@@ -73,7 +75,8 @@ def main():
                 if len(args.question) > 1500:
                     parser.error("Question exceeds 1500 characters")
                 image = read_image(args.image.read_bytes()) if args.image else None
-                print(json.dumps(AgentLoop(engine).answer(args.question.strip(), image, args.top_k), indent=2))
+                result = AgentLoop(engine).answer(args.question.strip(), image, args.top_k, args.scope)
+                print(json.dumps(result, indent=2))
         finally:
             engine.models.close()
     except (KeyError, OSError, ValueError, ModelError) as exc:

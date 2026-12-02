@@ -1,6 +1,7 @@
 """Scene-level retrieval with child chunks, profiles, RRF and parent recovery."""
 from collections import Counter, defaultdict
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 from math import log1p
 import re
 import unicodedata
@@ -69,6 +70,7 @@ class StorySearch:
         self.corpus, self.models = corpus, models
         self.tokenizer = tokenizer or token_counter()
         self.chunks = make_chunks(corpus, self.tokenizer)
+        self.chunk_lines = {c["chunk_id"]: c["original_line_ids"] for c in self.chunks}
         self.documents = {
             c["chunk_id"]: Document(c["index_text"], (c["parent_scene_id"],)) for c in self.chunks
         }
@@ -94,6 +96,12 @@ class StorySearch:
                              *(f"{corpus.speaker(line)}：{line['text']}" for line in scene["dialogues"])])
             for sid, scene in corpus.scenes.items()
         }
+        self.scene_terms = {sid: set(terms(text)) for sid, text in self.scene_text.items()}
+        for key, doc in self.documents.items():
+            if key not in self.chunk_lines:
+                profile_terms = set(terms(doc.text))
+                for sid in doc.scenes:
+                    self.scene_terms[sid].update(profile_terms)
         self.vector = None
         if models.text:
             self.vector = VectorIndex(
@@ -124,19 +132,99 @@ class StorySearch:
                 if any(compact(name) and compact(name) in text
                        for name in (entry["name"], *entry.get("aliases", [])))]
 
-    def _scenes(self, ids):
-        return list(dict.fromkeys(sid for doc_id in ids for sid in self.documents[doc_id].scenes))
+    def _scenes(self, ids, allowed_scenes):
+        return list(dict.fromkeys(sid for doc_id in ids for sid in self.documents[doc_id].scenes
+                                  if allowed_scenes is None or sid in allowed_scenes))[:30]
 
-    def routes(self, query, use_dense=True):
+    def routes(self, query, use_dense=True, allowed_scenes=None):
+        return self.text_search(query, use_dense, allowed_scenes)[0]
+
+    def text_search(self, query, use_dense=True, allowed_scenes=None):
         exact = self.exact_lines(query)
+        scores = self.bm25.scores(query)
+        if allowed_scenes is not None:
+            scores = {key: score for key, score in scores.items()
+                      if any(sid in allowed_scenes for sid in self.documents[key].scenes)}
         routes = {
-            "exact": (3, [self.corpus.lines[lid][0] for lid in exact]),
-            "bm25": (1, self._scenes(ranked(self.bm25.scores(query)))),
+            "exact": (3, [self.corpus.lines[lid][0] for lid in exact if allowed_scenes is None
+                          or self.corpus.lines[lid][0] in allowed_scenes]),
+            "bm25": (1, self._scenes(ranked(scores), allowed_scenes)),
         }
+        dense_ids = []
+        dense_support = []
         if use_dense and self.vector and self.vector.index is not None:
             vector, = self.models.text.embed([query])
-            routes["text_vector"] = (1, self._scenes(self.vector.search(vector, 30)))
-        return routes
+            limit = 30 if allowed_scenes is None else len(self.vector.ids)
+            scene_scores = {}
+            for key, score in self.vector.search_with_scores(vector, limit):
+                scenes = [sid for sid in self.documents[key].scenes if allowed_scenes is None or sid in allowed_scenes]
+                if scenes:
+                    dense_ids.append(key)
+                    for sid in scenes:
+                        scene_scores.setdefault(sid, score)
+                    if len(dense_ids) == 30:
+                        break
+            routes["text_vector"] = (1, self._scenes(dense_ids, allowed_scenes))
+            order = ranked(scene_scores, 2)
+            if order and scene_scores[order[0]] >= 0.8 and (
+                len(order) == 1 or scene_scores[order[0]] - scene_scores[order[1]] >= 0.06
+            ):
+                dense_support = order[:1]
+        return routes, dense_ids, dense_support
+
+    def ocr_routes(self, text, allowed_scenes):
+        routes, dense_ids, dense_support = self.text_search(text, allowed_scenes=allowed_scenes)
+        exact = list(dict.fromkeys(lid for phrase in (text, *text.splitlines())
+                                   for lid in self.exact_lines(phrase)
+                                   if allowed_scenes is None or self.corpus.lines[lid][0] in allowed_scenes))
+        scores = {lid: score for lid, score in self.line_bm25.scores(text).items()
+                  if allowed_scenes is None or self.corpus.lines[lid][0] in allowed_scenes}
+        dense_lines = [lid for key in dense_ids for lid in self.chunk_lines.get(key, ())]
+        line_ids = list(dict.fromkeys(exact + fuse([(2, ranked(scores, 8)), (1, dense_lines)], 8)))[:8]
+        if exact:
+            routes["exact"] = (3, [self.corpus.lines[lid][0] for lid in exact])
+        if line_ids:
+            routes["ocr_dialogue"] = (0.75, [self.corpus.lines[lid][0] for lid in line_ids])
+        return routes, line_ids, dense_support
+
+    def supports_text(self, query, scene_id):
+        query_terms = set(terms(query))
+        shared = len(query_terms & self.scene_terms[scene_id])
+        scene = self.corpus.scenes[scene_id]
+        if query and compact(query) in {compact(scene["title"]), compact(scene["section_id"])}:
+            return True
+        if 1 <= len(query_terms) <= 2 and set(self.entities(query, self.corpus.characters)).intersection(
+            scene["character_ids"]
+        ):
+            return True
+        return shared >= 2 and shared / max(1, len(query_terms)) >= 0.40
+
+    def supplement(self, query, ocr, allowed_scenes):
+        phrases = list(dict.fromkeys(
+            fragment.strip() for fragment in re.split(r"[\n，。！？、；,.!?;]", "\n".join((query, ocr)))
+            if fragment.strip()
+        ))[:5]
+        retry, fuzzy = [], {}
+        for phrase in phrases:
+            joined = re.sub(r"\s+", "", phrase)
+            retry.append((1, fuse(self.routes(joined, False, allowed_scenes).values(), 8)))
+            needle = compact(joined)
+            if not 6 <= len(needle) <= 80:
+                continue
+            line_scores = {lid: score for lid, score in self.line_bm25.scores(joined).items()
+                           if allowed_scenes is None or self.corpus.lines[lid][0] in allowed_scenes}
+            for lid in ranked(line_scores, 30):
+                blocks = SequenceMatcher(None, needle, self.line_text[lid], autojunk=False).get_matching_blocks()[:-1]
+                if not blocks:
+                    continue
+                locality = blocks[-1].b + blocks[-1].size - blocks[0].b
+                coverage = sum(block.size for block in blocks) / len(needle)
+                if (max(block.size for block in blocks) >= 4 and coverage >= 0.78
+                        and locality <= len(needle) * 1.5):
+                    fuzzy[lid] = max(fuzzy.get(lid, 0), coverage)
+        fuzzy_lines = ranked(fuzzy, 5)
+        retry.append((3, [self.corpus.lines[lid][0] for lid in fuzzy_lines]))
+        return fuse(retry, 10), fuzzy_lines
 
     def rerank(self, query, scene_ids):
         if self.models.rerank and query and len(scene_ids) > 1:
@@ -144,14 +232,16 @@ class StorySearch:
             return [scene_ids[index] for index in indexes]
         return scene_ids
 
-    def citations(self, query, scene_ids, phrases=()):
+    def citations(self, query, scene_ids, phrases=(), preferred_lines=()):
         exact = {lid for phrase in (query, *phrases) for lid in self.exact_lines(phrase)}
+        preferred = set(preferred_lines)
         scores = self.line_bm25.scores(query)
         result = []
         for sid in scene_ids:
             lines = self.corpus.scenes[sid]["dialogues"]
             selected = sorted(lines, key=lambda line: (
-                line["line_id"] not in exact, -scores.get(line["line_id"], 0), line["sequence_no"],
+                line["line_id"] not in exact, line["line_id"] not in preferred,
+                -scores.get(line["line_id"], 0), line["sequence_no"],
             ))[:2]
             result.extend(self.citation(sid, line) for line in selected)
         return result
