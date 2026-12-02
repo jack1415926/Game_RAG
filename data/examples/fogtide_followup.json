@@ -1,0 +1,679 @@
+{
+  "chapter": {
+    "chapter_id": "CH_03",
+    "chapter_title": "雾汐回声",
+    "chapter_summary": "雾汐城是一座依靠潮汐能源维持运转的海港城市，城内的潮汐钟塔负责向港口、水闸和航道发送潮位警报。近期，城市的潮位记录频繁出现异常回波，数座水闸开始响应与实际潮位不符的信号。主角团受委托前往雾汐城调查异常信号的来源。本章节围绕古老的潮汐控制系统、被隐瞒的维修记录以及城市基础设施的安全问题展开。"
+  },
+  "stage": {
+    "stage_id": "STG_03_05_01",
+    "stage_title": "潮痕之外的第二道印记",
+    "stage_summary": "《无声的第七钟》结束、潮汐钟恢复运行后的第三天，第七码头发现纸带记录中多出一道关闭印记，但实际水闸仅执行过一次关闭。瑟芙琳及时报告异常并保持潮芯在位。主角团比对钟室与码头记录，排除主装置和备用线路的重复指令，随后在下层廊道隔离测试纸带记录器，修复其回程机构。经过实际潮位变化的复核，港务署恢复货船通行，瑟芙琳将维修登记簿和证据归档。",
+    "sequence_no": 5,
+    "character_ids": [
+      "CHR_LUOLAN_001",
+      "CHR_SHUOYIN_002",
+      "CHR_ATI_003",
+      "CHR_SEFLIN_004",
+      "CHR_MILO_005",
+      "CHR_JIESHUO_006"
+    ],
+    "scene_ids": [
+      "SEC_03_05_01",
+      "SEC_03_05_02",
+      "SEC_03_05_03",
+      "SEC_03_05_04"
+    ],
+    "scenes": [
+      {
+        "section_id": "SEC_03_05_01",
+        "title": "多出来的关闭印记",
+        "summary": "第七码头恢复正常运行后，米洛发现水闸的纸带记录与现场观察不符。迦朔提供独立值守记录，调查队暂缓下一次货船通行，核对钟塔输出与纸带记录。",
+        "environment_id": "ENV_FOGTIDE_PIER_07",
+        "character_ids": [
+          "CHR_LUOLAN_001",
+          "CHR_SHUOYIN_002",
+          "CHR_ATI_003",
+          "CHR_SEFLIN_004",
+          "CHR_MILO_005",
+          "CHR_JIESHUO_006"
+        ],
+        "visual_asset_ids": [],
+        "dialogues": [
+          {
+            "line_id": "DLG_03_05_001",
+            "sequence_no": 1,
+            "speaker_id": null,
+            "line_type": "narration",
+            "text": "潮汐钟恢复运行后的第三天，第七码头的货物吊架重新转动。早潮的钟声刚刚散去，米洛却抱着一截从水闸记录器取下的纸带，跑向正在栈道上核对维修回执的调查队。"
+          },
+          {
+            "line_id": "DLG_03_05_002",
+            "sequence_no": 2,
+            "speaker_id": "CHR_MILO_005",
+            "line_type": "dialogue",
+            "text": "今天早潮时，闸门明明只关过一次，纸带上却留下了两道关闭印记。你们看，它们几乎贴在一起，后面那道稍浅。我怕又有一条指令没有被我们察觉。"
+          },
+          {
+            "line_id": "DLG_03_05_003",
+            "sequence_no": 3,
+            "speaker_id": "CHR_JIESHUO_006",
+            "line_type": "dialogue",
+            "text": "我在现场值守。潮位达到关闭标准时，闸门关闭一次，退潮后正常开启。我逐项记了时间，中间没有第二次动作。纸带是下层的机械记录器留下的，不是我的值守簿。"
+          },
+          {
+            "line_id": "DLG_03_05_004",
+            "sequence_no": 4,
+            "speaker_id": "CHR_SHUOYIN_002",
+            "line_type": "dialogue",
+            "text": "上次是钟不响、水闸却动了。这次钟声和闸门动作看起来都正常，只有纸带多了一笔。先别把两次异常当成同一件事。"
+          },
+          {
+            "line_id": "DLG_03_05_005",
+            "sequence_no": 5,
+            "speaker_id": "CHR_ATI_003",
+            "line_type": "dialogue",
+            "text": "下一批货船还在外侧等待。如果纸带记录不可靠，接班的人就没办法仅凭它判断水闸什么时候动作过。"
+          },
+          {
+            "line_id": "DLG_03_05_006",
+            "sequence_no": 6,
+            "speaker_id": "CHR_LUOLAN_001",
+            "line_type": "dialogue",
+            "text": "迦朔，暂缓下一批货船通行，保留正常潮位控制。我们先比对钟室的输出记录，再检查纸带记录器。没有证据表明需要停止整座钟塔。"
+          },
+          {
+            "line_id": "DLG_03_05_007",
+            "sequence_no": 7,
+            "speaker_id": "CHR_SEFLIN_004",
+            "line_type": "dialogue",
+            "text": "我收到米洛的报告就通知了港务署，异常纸带也已经登记。钟室没有安排停机，我刚确认过潮芯的固定锁扣。"
+          },
+          {
+            "line_id": "DLG_03_05_008",
+            "sequence_no": 8,
+            "speaker_id": "CHR_MILO_005",
+            "line_type": "dialogue",
+            "text": "我没把第二道印记擦掉。原本想剪掉这段有问题的纸带，可要是剪掉了，你们就看不出两道印记的间距了。"
+          },
+          {
+            "line_id": "DLG_03_05_009",
+            "sequence_no": 9,
+            "speaker_id": "CHR_LUOLAN_001",
+            "line_type": "dialogue",
+            "text": "做得对。给原件套上防潮封套，我们只用副本在现场比对。迦朔的值守记录也一并保留，先去钟室。"
+          },
+          {
+            "line_id": "DLG_03_05_010",
+            "sequence_no": 10,
+            "speaker_id": "CHR_JIESHUO_006",
+            "line_type": "dialogue",
+            "text": "货船会等候通知。等你们查明多出来的记录从哪里产生，再由港务署确认是否放行。"
+          }
+        ]
+      },
+      {
+        "section_id": "SEC_03_05_02",
+        "title": "锁扣之内的潮芯",
+        "summary": "众人重返潮汐钟室。瑟芙琳保留潮芯在位，朔音核对主装置及备用线路的输出；瑟芙琳另行取出用于故障登记的维修登记簿。调查转向下层机械记录器。",
+        "environment_id": "ENV_FOGTIDE_BELL_CHAMBER",
+        "character_ids": [
+          "CHR_LUOLAN_001",
+          "CHR_SHUOYIN_002",
+          "CHR_ATI_003",
+          "CHR_SEFLIN_004"
+        ],
+        "visual_asset_ids": [
+          "AST_03_05_001"
+        ],
+        "dialogues": [
+          {
+            "line_id": "DLG_03_05_011",
+            "sequence_no": 11,
+            "speaker_id": null,
+            "line_type": "narration",
+            "text": "高窗透进湿冷的海雾光线，青铜齿轮缓慢运转。潮芯稳稳嵌在中央主传导槽内，银色锁扣全部闭合；瑟芙琳站在槽的右侧，朔音在左侧检修平台展开记录终端。"
+          },
+          {
+            "line_id": "DLG_03_05_012",
+            "sequence_no": 12,
+            "speaker_id": "CHR_SEFLIN_004",
+            "line_type": "dialogue",
+            "text": "这次我没有取出潮芯，也没有停止钟塔。它一直固定在主传导槽内。上次的教训我没有忘记，异常出现后，我已经同时核查了备用线路。"
+          },
+          {
+            "line_id": "DLG_03_05_013",
+            "sequence_no": 13,
+            "speaker_id": "CHR_SHUOYIN_002",
+            "line_type": "dialogue",
+            "text": "主装置留下的关闭脉冲只有一次。我再用共振探针检查备用铜线的记录接口，确认有没有重复回传的脉冲。"
+          },
+          {
+            "line_id": "DLG_03_05_014",
+            "sequence_no": 14,
+            "speaker_id": "CHR_LUOLAN_001",
+            "line_type": "dialogue",
+            "text": "把早潮时的声学警报、潮位读数和控制输出按时间对齐。不要因为纸上出现两笔，就直接认定控制器发出了两次指令。"
+          },
+          {
+            "line_id": "DLG_03_05_015",
+            "sequence_no": 15,
+            "speaker_id": "CHR_SHUOYIN_002",
+            "line_type": "dialogue",
+            "text": "对齐了。主装置和备用线路的记录接口都只有一次关闭脉冲，没有发现新的周期性回波。两道印记之间也没有第二次钟声。"
+          },
+          {
+            "line_id": "DLG_03_05_016",
+            "sequence_no": 16,
+            "speaker_id": "CHR_ATI_003",
+            "line_type": "dialogue",
+            "text": "那么现场观察和钟室记录暂时能够互相印证。剩下的是下层那台记录器，它留下的纸带却和其他记录不一样。"
+          },
+          {
+            "line_id": "DLG_03_05_017",
+            "sequence_no": 17,
+            "speaker_id": null,
+            "line_type": "narration",
+            "text": "瑟芙琳从检修平台下的资料柜取出一本干燥的深蓝封皮登记簿，将异常纸带的副本夹进尚未填写完的一页。"
+          },
+          {
+            "line_id": "DLG_03_05_018",
+            "sequence_no": 18,
+            "speaker_id": "CHR_SEFLIN_004",
+            "line_type": "dialogue",
+            "text": "这是维修登记簿，不是失物认领用的簿册。我会把维修登记簿送到港务署档案室，连同这次的纸带副本和调查结论一起归档。"
+          },
+          {
+            "line_id": "DLG_03_05_019",
+            "sequence_no": 19,
+            "speaker_id": "CHR_LUOLAN_001",
+            "line_type": "dialogue",
+            "text": "先记下目前确认的事实，故障原因那一栏暂时留空。等我们在廊道里验证了假设，再补上结论。"
+          },
+          {
+            "line_id": "DLG_03_05_020",
+            "sequence_no": 20,
+            "speaker_id": "CHR_SEFLIN_004",
+            "line_type": "dialogue",
+            "text": "好。下层记录器的外盖可以单独打开，不必拆动潮芯。我们从西侧通道下去，那里靠近上次检修过的传感管。"
+          }
+        ]
+      },
+      {
+        "section_id": "SEC_03_05_03",
+        "title": "纸带上的回程",
+        "summary": "众人在下层水闸维护廊道检查已修复的传感管和机械纸带记录器，排除控制脉冲重复后，用隔离试验定位额外印记的机械成因。",
+        "environment_id": "ENV_FOGTIDE_LOCK_CORRIDOR",
+        "character_ids": [
+          "CHR_LUOLAN_001",
+          "CHR_SHUOYIN_002",
+          "CHR_ATI_003",
+          "CHR_SEFLIN_004",
+          "CHR_MILO_005",
+          "CHR_JIESHUO_006"
+        ],
+        "visual_asset_ids": [
+          "AST_03_05_002"
+        ],
+        "dialogues": [
+          {
+            "line_id": "DLG_03_05_021",
+            "sequence_no": 21,
+            "speaker_id": null,
+            "line_type": "narration",
+            "text": "下层廊道仍是潮湿的灰黑石墙。旧裂口处覆着完整的修补套管，三角刻印的维护阀旁没有散落晶屑。米洛打开纸带记录器的外盖，迦朔站在检修区入口，水闸手动控制杆无人触碰。"
+          },
+          {
+            "line_id": "DLG_03_05_022",
+            "sequence_no": 22,
+            "speaker_id": "CHR_MILO_005",
+            "line_type": "dialogue",
+            "text": "这台记录器靠印针在纸带上留下潮位指令的印记。它和传感管挨得很近，上次修复后，我们只检查了纸带能不能走动，没逐个核对印记。"
+          },
+          {
+            "line_id": "DLG_03_05_023",
+            "sequence_no": 23,
+            "speaker_id": "CHR_SHUOYIN_002",
+            "line_type": "dialogue",
+            "text": "先检查旧裂口。修补套管没有松动，探针也没有检测到异常共振。纸带记录器有自己的印针和回程机构，它只记录接收到的指令，不负责驱动水闸。"
+          },
+          {
+            "line_id": "DLG_03_05_024",
+            "sequence_no": 24,
+            "speaker_id": "CHR_JIESHUO_006",
+            "line_type": "dialogue",
+            "text": "闸门现在处于正常开启位置。我没有使用手动锁定装置。这次我负责看守检修区，避免接班人员在我们检查时误碰设备。"
+          },
+          {
+            "line_id": "DLG_03_05_025",
+            "sequence_no": 25,
+            "speaker_id": "CHR_ATI_003",
+            "line_type": "dialogue",
+            "text": "两道印记的形状一样，第二道浅一些，纸面上还有一道很短的拖痕。我把原纸带的副本放在照明灯旁，你们对照看看。"
+          },
+          {
+            "line_id": "DLG_03_05_026",
+            "sequence_no": 26,
+            "speaker_id": "CHR_LUOLAN_001",
+            "line_type": "dialogue",
+            "text": "要分清是输入重复，还是记录器自己重复留痕。先隔离记录器的信号输入，只在它的检修端口做试验，保持水闸控制线路不变。"
+          },
+          {
+            "line_id": "DLG_03_05_027",
+            "sequence_no": 27,
+            "speaker_id": "CHR_SHUOYIN_002",
+            "line_type": "dialogue",
+            "text": "我已经断开记录器的输入支路，接上独立检测端。现在只送入一次模拟关闭脉冲；备用铜线和闸门控制器不接收这次测试信号。"
+          },
+          {
+            "line_id": "DLG_03_05_028",
+            "sequence_no": 28,
+            "speaker_id": "CHR_MILO_005",
+            "line_type": "dialogue",
+            "text": "还是两道！印针第一次落下后纸带向前走了一小段，印针抬起来时却又碰到了纸。第二道也比第一道浅，跟早潮的纸带完全一样。"
+          },
+          {
+            "line_id": "DLG_03_05_029",
+            "sequence_no": 29,
+            "speaker_id": "CHR_SHUOYIN_002",
+            "line_type": "dialogue",
+            "text": "找到原因了：回程拨片的止挡销装反了。印针回程时再次碰到纸带，留下第二道关闭印记。不是潮芯发出了两次指令，也不是共振晶体造成了回波。"
+          },
+          {
+            "line_id": "DLG_03_05_030",
+            "sequence_no": 30,
+            "speaker_id": "CHR_SEFLIN_004",
+            "line_type": "dialogue",
+            "text": "我把止挡销调整到正确位置，再检查拨片能否完全复位。现在先保持记录器与控制线路隔离，让朔音重复刚才的试验。"
+          },
+          {
+            "line_id": "DLG_03_05_031",
+            "sequence_no": 31,
+            "speaker_id": "CHR_SHUOYIN_002",
+            "line_type": "dialogue",
+            "text": "这次只留下了一道关闭印记，印针回程没有再碰纸。重复三次，结果都一样。记录器本身的故障已经排除，可以准备接回输入支路。"
+          }
+        ]
+      },
+      {
+        "section_id": "SEC_03_05_04",
+        "title": "两份记录的签字",
+        "summary": "修正记录器后，众人重新接入记录支路，核对实际潮位、钟声、控制指令和纸带；港务署恢复货船通行，维修材料与错误印记一并归档。",
+        "environment_id": "ENV_FOGTIDE_BELL_CHAMBER",
+        "character_ids": [
+          "CHR_LUOLAN_001",
+          "CHR_SHUOYIN_002",
+          "CHR_ATI_003",
+          "CHR_SEFLIN_004",
+          "CHR_MILO_005",
+          "CHR_JIESHUO_006"
+        ],
+        "visual_asset_ids": [
+          "AST_03_05_003"
+        ],
+        "dialogues": [
+          {
+            "line_id": "DLG_03_05_032",
+            "sequence_no": 32,
+            "speaker_id": null,
+            "line_type": "narration",
+            "text": "下层记录器重新接回输入支路后，众人回到潮汐钟室等待下一次正常潮位变化。中央潮芯仍在原位，锁扣没有打开。瑟芙琳把维修登记簿摊在检修台上。"
+          },
+          {
+            "line_id": "DLG_03_05_033",
+            "sequence_no": 33,
+            "speaker_id": "CHR_SHUOYIN_002",
+            "line_type": "dialogue",
+            "text": "下一次正常关闭条件就要满足了。我留在钟室监测输出。米洛，你去下层收取新纸带；迦朔，请你到码头观察实际闸门动作，等退潮后带记录回来。"
+          },
+          {
+            "line_id": "DLG_03_05_034",
+            "sequence_no": 34,
+            "speaker_id": "CHR_MILO_005",
+            "line_type": "dialogue",
+            "text": "我从下层回来了，纸带也带上来了！这一次只有一道关闭印记，和我刚才记下的时间一致。记录器的回程动作也正常了。"
+          },
+          {
+            "line_id": "DLG_03_05_035",
+            "sequence_no": 35,
+            "speaker_id": "CHR_JIESHUO_006",
+            "line_type": "dialogue",
+            "text": "我刚从码头回来。码头确认闸门只关闭了一次，随后随退潮正常开启。钟声、控制信号、闸门动作和新纸带的记录一致。"
+          },
+          {
+            "line_id": "DLG_03_05_036",
+            "sequence_no": 36,
+            "speaker_id": "CHR_LUOLAN_001",
+            "line_type": "dialogue",
+            "text": "现在可以结束这次异常调查。迦朔，请把核对结果通知港务署，由他们解除刚才的临时通行限制。"
+          },
+          {
+            "line_id": "DLG_03_05_037",
+            "sequence_no": 37,
+            "speaker_id": "CHR_JIESHUO_006",
+            "line_type": "dialogue",
+            "text": "港务署已经复核，下一批货船恢复通行。今天的值守记录会随事故说明一同提交。"
+          },
+          {
+            "line_id": "DLG_03_05_038",
+            "sequence_no": 38,
+            "speaker_id": "CHR_ATI_003",
+            "line_type": "dialogue",
+            "text": "那段多了一道印记的纸带也不要丢掉。它不是正确的潮位记录，却是后来的人理解这次故障的证据。"
+          },
+          {
+            "line_id": "DLG_03_05_039",
+            "sequence_no": 39,
+            "speaker_id": "CHR_SEFLIN_004",
+            "line_type": "dialogue",
+            "text": "我已在维修登记簿上写明：潮芯未拆卸，故障发生在纸带记录器。异常纸带原件单独封存，副本与修复后的样本一同归档。"
+          },
+          {
+            "line_id": "DLG_03_05_040",
+            "sequence_no": 40,
+            "speaker_id": "CHR_LUOLAN_001",
+            "line_type": "dialogue",
+            "text": "再把独立测试的结果记进去。以后验收记录器，不能只检查它能不能走纸，还要确认一次指令只留下一个对应印记。"
+          },
+          {
+            "line_id": "DLG_03_05_041",
+            "sequence_no": 41,
+            "speaker_id": null,
+            "line_type": "narration",
+            "text": "瑟芙琳在维修登记簿的故障原因栏写下确认结果，与洛岚共同签字。她把登记簿和纸带副本交给迦朔转送港务署档案室，窗外传来货船重新靠泊的缆绳声。"
+          }
+        ]
+      }
+    ]
+  },
+  "characters": [
+    {
+      "character_id": "CHR_LUOLAN_001",
+      "name": "洛岚",
+      "aliases": [
+        "洛队",
+        "调查队长"
+      ],
+      "role_type": "protagonist_team",
+      "appearance": "青年男性，深海蓝色短发，右侧刘海带有一缕银白色挑染，灰蓝色眼睛。穿着白蓝配色的轻型战术长外套，内搭深色高领服装，腰间佩戴便携式信号罗盘，左肩有银色几何徽记。身形修长，站姿稳定，整体视觉风格冷静而利落。",
+      "personality": "冷静、审慎、擅长分析信息并分配任务。重视证据与行动顺序，不会轻易将故障归咎于某个人。遇到紧急情况时善于明确分工。",
+      "background": "长期参与跨区域异常事件调查，是主角团的行动协调者。熟悉机械装置、现场调查和基础设施故障排查，但不会在缺少证据时直接认定故障原因。",
+      "appearance_variants": [
+        {
+          "variant_id": "VAR_LUOLAN_STANDARD",
+          "state": "standard",
+          "description": "标准探索装束，白蓝长外套完整，信号罗盘挂在腰间，银色肩徽清晰可见。"
+        },
+        {
+          "variant_id": "VAR_LUOLAN_FOGTIDE",
+          "state": "foggy_harbor",
+          "description": "外套下摆被海雾打湿，肩部沾有细小水珠，右手握着便携式记录终端，服装主体颜色与标准形象保持一致。"
+        }
+      ]
+    },
+    {
+      "character_id": "CHR_SHUOYIN_002",
+      "name": "朔音",
+      "aliases": [
+        "朔音技师",
+        "小朔"
+      ],
+      "role_type": "protagonist_team",
+      "appearance": "青年女性，银灰色双马尾，发尾呈淡青色渐变，明亮的琥珀色眼睛。头戴橙色透明护目镜，穿着青绿色短款技术夹克、黑色工装短裤和带有金属扣的高筒靴。双手佩戴深灰色检修手套，腰侧挂着共振探针、线缆和小型工具包。",
+      "personality": "活泼、敏锐、注重实证，喜欢通过仪器数据验证推测。面对复杂装置时专注且有耐心，但偶尔会因为发现新线索而说得过快。",
+      "background": "主角团的机械与信号技术专家，熟悉导能管、频率校准、传感器和旧式控制设备。擅长分析信号异常，能够提出可验证的维修方案。",
+      "appearance_variants": [
+        {
+          "variant_id": "VAR_SHUOYIN_STANDARD",
+          "state": "standard",
+          "description": "标准技术探索装束，橙色护目镜位于额前，双马尾整齐，工具包和共振探针固定在腰侧。"
+        },
+        {
+          "variant_id": "VAR_SHUOYIN_REPAIR",
+          "state": "repair_mode",
+          "description": "护目镜覆盖双眼，袖口收紧，右手持共振探针，左手佩戴带有微弱青蓝色指示灯的检测手套。"
+        }
+      ]
+    },
+    {
+      "character_id": "CHR_ATI_003",
+      "name": "阿缇",
+      "aliases": [
+        "阿缇医师",
+        "缇"
+      ],
+      "role_type": "protagonist_team",
+      "appearance": "青年女性，紫罗兰色长发，左侧编有细辫并用红色丝带固定，瞳色为淡金紫色。穿着黑红配色的短披风、米白色内衬和深色长裙裤，胸前佩戴小型琥珀护符，腰间挂着医疗包与折叠照明灯。衣摆边缘有精细的金色纹饰。",
+      "personality": "温和、敏锐、善于观察他人的情绪变化。做事细致，不会因为同情而忽略责任，也擅长在紧张场面中提醒队友注意安全。",
+      "background": "主角团的支援与医疗人员，接受过野外急救、危险环境观察和基础导能设备安全培训。此次负责现场安全、人员状态检查及检修过程中的辅助工作。",
+      "appearance_variants": [
+        {
+          "variant_id": "VAR_ATI_STANDARD",
+          "state": "standard",
+          "description": "标准支援装束，黑红短披风自然垂落，琥珀护符位于胸前，医疗包系在腰侧。"
+        },
+        {
+          "variant_id": "VAR_ATI_FIELDWORK",
+          "state": "fieldwork",
+          "description": "披风用肩扣固定以避免接触机械部件，袖口收紧，手持折叠照明灯，医疗包保持在腰侧。"
+        }
+      ]
+    },
+    {
+      "character_id": "CHR_SEFLIN_004",
+      "name": "瑟芙琳",
+      "aliases": [
+        "钟塔守护者",
+        "瑟芙琳小姐"
+      ],
+      "role_type": "chapter_key_character",
+      "appearance": "成年女性，深海绿色长发，发梢呈浅青色，发型为低位侧编发，右耳佩戴银色潮汐形耳饰。穿着深蓝色长款礼仪外套，衣领和袖口饰有银色波纹纹样，内搭灰白色束腰服装，胸前佩戴钟塔守护者徽章。腰间挂有一枚铜色钥匙环，气质庄重而克制。",
+      "personality": "严谨、负责、自尊心强，习惯独自承担维修压力。对钟塔有深厚感情，但在面对系统性故障时过于相信自己的判断，曾因担忧引发恐慌而延迟报告问题。",
+      "background": "雾汐城潮汐钟塔的现任守护者，负责潮芯维护、主传导槽检修以及钟塔运行记录。她掌握旧式备用铜线的基本知识，却因长期依赖更新后的维修手册而忽略了已经很少使用的下层线路。",
+      "appearance_variants": [
+        {
+          "variant_id": "VAR_SEFLIN_STANDARD",
+          "state": "standard",
+          "description": "标准守护者装束，深蓝礼仪外套完整，银色耳饰与胸前徽章清晰可见，铜色钥匙环悬挂在腰间。"
+        },
+        {
+          "variant_id": "VAR_SEFLIN_REPAIR",
+          "state": "repair_mode",
+          "description": "外套袖口卷起，手套上沾有少量金属灰尘，腰间钥匙环仍然保留，头发因检修活动略显凌乱。"
+        }
+      ]
+    },
+    {
+      "character_id": "CHR_MILO_005",
+      "name": "米洛",
+      "aliases": [
+        "码头学徒",
+        "米洛学徒"
+      ],
+      "role_type": "temporary_support",
+      "appearance": "少年男性，暖棕色蓬松卷发，浅琥珀色眼睛，脸颊带有少量雀斑。穿着芥黄色防水短斗篷、深褐色工作背心和灰色长裤，脚穿耐水工作靴。胸前挂着铜制工牌，腰间携带一把短柄扳手和折叠工具袋。",
+      "personality": "热心、反应快、略显紧张，但在熟悉的工作环境中十分可靠。对设备原理了解有限，却熟悉码头的日常维修路线和检修入口。",
+      "background": "第七码头的维修学徒，负责搬运检修材料、记录维修任务并协助技术人员。他当天清晨曾向钟室送去铜线，因此掌握瑟芙琳近期的部分行动线索。",
+      "appearance_variants": [
+        {
+          "variant_id": "VAR_MILO_STANDARD",
+          "state": "standard",
+          "description": "芥黄色防水斗篷自然垂落，胸前铜制工牌清晰可见，腰间挂着工具袋。"
+        },
+        {
+          "variant_id": "VAR_MILO_RAIN",
+          "state": "rain_wet",
+          "description": "防水斗篷表面布满海雾水珠，卷发略微湿润，双手握着折叠工具袋，其他服装特征保持一致。"
+        }
+      ]
+    },
+    {
+      "character_id": "CHR_JIESHUO_006",
+      "name": "迦朔",
+      "aliases": [
+        "港口守卫",
+        "迦朔队员"
+      ],
+      "role_type": "temporary_support",
+      "appearance": "成年男性，深灰色短发，右侧鬓角有一道浅色发痕，深褐色眼睛。穿着藏青色港务防护制服和灰银色轻型护甲，肩部有白色水闸标识，颈部系着暗红色围巾，腰间佩戴通讯器与机械锁定工具。",
+      "personality": "纪律性强、务实、谨慎，习惯先控制危险区域再展开调查。最初对未经报告的设备操作持怀疑态度，但愿意根据证据修正判断。",
+      "background": "雾汐城港务署的值守守卫，负责水闸安全、港口秩序和异常指令记录。熟悉水闸手动锁定装置，能够在控制系统异常时协助稳定闸门。",
+      "appearance_variants": [
+        {
+          "variant_id": "VAR_JIESHUO_STANDARD",
+          "state": "standard",
+          "description": "藏青制服与灰银护甲完整，暗红围巾系在颈部，通讯器位于左腰。"
+        },
+        {
+          "variant_id": "VAR_JIESHUO_LOCKING",
+          "state": "manual_locking",
+          "description": "防护手套已经戴好，双手扶住水闸手动锁定杆，护甲边缘有少量潮湿痕迹，暗红围巾仍然可见。"
+        }
+      ]
+    }
+  ],
+  "environments": [
+    {
+      "environment_id": "ENV_FOGTIDE_PIER_07",
+      "name": "雾汐城第七码头",
+      "aliases": [
+        "第七码头",
+        "七码头",
+        "港口调查现场"
+      ],
+      "description": "雾汐城东侧的货运与维修码头，靠近潮汐钟塔和下层水闸入口。这里设有系船桩、货物吊架、检修平台及通往钟室的石阶。码头下方的水闸与钟塔控制系统相连，是本次异常事件最先被发现的地点。",
+      "visual_traits": [
+        "横版2D游戏场景构图",
+        "蓝灰色海雾",
+        "湿润的深色木质栈道",
+        "青铜色系船装置",
+        "远景中的高耸潮汐钟塔",
+        "码头下方可见机械水闸",
+        "冷色环境光与少量暖黄色检修灯",
+        "地面存在浅薄积水和细小反光"
+      ]
+    },
+    {
+      "environment_id": "ENV_FOGTIDE_BELL_CHAMBER",
+      "name": "潮汐钟室",
+      "aliases": [
+        "钟室",
+        "钟塔内部",
+        "主传导槽检修室"
+      ],
+      "description": "位于潮汐钟塔中层的控制与维修空间。中央设有用于固定潮芯的主传导槽，周围分布青铜齿轮、导能管、机械表盘和检修平台。墙面记录着历次潮位校准数据，西侧通道连接下层水闸维护廊道。",
+      "visual_traits": [
+        "横版2D游戏室内背景",
+        "高耸的青铜齿轮结构",
+        "深蓝色金属墙壁",
+        "蓝青色导能管",
+        "中央空置的潮芯固定槽",
+        "银色锁扣与检修螺栓",
+        "墙面潮位刻度盘",
+        "透过高窗进入的冷色海雾光线"
+      ]
+    },
+    {
+      "environment_id": "ENV_FOGTIDE_LOCK_CORRIDOR",
+      "name": "下层水闸维护廊道",
+      "aliases": [
+        "水闸廊道",
+        "下层检修通道",
+        "备用铜线通道"
+      ],
+      "description": "连接潮汐钟塔与港口水闸的旧式维护通道。廊道沿石质地基延伸，墙面布置备用铜线、潮位传感管和手动锁定装置。局部管道因地层震动产生裂缝，一枚共振晶体卡在裂口附近，使控制脉冲反复回传。",
+      "visual_traits": [
+        "横版2D地下机械场景",
+        "潮湿的灰黑色石墙",
+        "沿墙延伸的粗铜管",
+        "带有三角刻印的旧式维护阀",
+        "蓝色共振晶体碎屑",
+        "变形并出现裂口的传感管",
+        "低亮度青蓝色检修灯",
+        "远处具有厚重机械纹理的水闸"
+      ]
+    }
+  ],
+  "visual_assets": [
+    {
+      "asset_id": "AST_03_05_001",
+      "asset_type": "scene_screenshot",
+      "description": "潮汐钟室内潮芯在位且锁扣闭合，瑟芙琳站在槽右侧，朔音在左侧平台核对一深一浅两道关闭印记的纸带副本。",
+      "character_ids": [
+        "CHR_SEFLIN_004",
+        "CHR_SHUOYIN_002"
+      ],
+      "environment_id": "ENV_FOGTIDE_BELL_CHAMBER",
+      "scene_id": "SEC_03_05_02",
+      "image_prompt": "原创二次元机械幻想游戏横版2D剧情截图，16:9。沿用雾汐城潮汐钟室的高耸青铜齿轮、深蓝金属墙、蓝青导能管、高窗冷雾光、中央青铜潮芯固定槽与银色锁扣。中央完整潮芯稳定发青蓝光，锁扣全部闭合；右侧瑟芙琳为成年女性，深海绿色长发浅青发梢、低位侧编发、右耳银色潮汐耳饰、深蓝长礼仪外套银波纹、胸前守护者徽章、腰间铜钥匙环，双手自然垂放，不拿潮芯；左侧朔音银灰双马尾淡青发尾、橙色护目镜、青绿短技术夹克、黑色工装短裤、深灰手套、高筒靴，在检修台展开记录终端。检修台前缘摊开一段纸带副本，上面两道紧挨、形状相同且一深一浅的机械印记清晰可见。中景平视横向构图，人物与锁扣清晰，保持原角色比例。只出现两人，无字幕、无文字、水印或UI；不画空槽、拆卸动作或异常回波。"
+    },
+    {
+      "asset_id": "AST_03_05_002",
+      "asset_type": "scene_screenshot",
+      "description": "下层水闸维护廊道内，旧裂口已修补，米洛与朔音检查打开外盖的纸带记录器，迦朔守在入口而非锁定控制杆。",
+      "character_ids": [
+        "CHR_MILO_005",
+        "CHR_SHUOYIN_002",
+        "CHR_JIESHUO_006"
+      ],
+      "environment_id": "ENV_FOGTIDE_LOCK_CORRIDOR",
+      "scene_id": "SEC_03_05_03",
+      "image_prompt": "原创二次元机械幻想游戏横版2D剧情截图，16:9，沿用雾汐城下层水闸维护廊道潮湿灰黑石墙、沿墙粗铜管、三角刻印维护阀、低亮青蓝检修灯、远处机械水闸。旧管道裂口已覆盖完整金属修补套管，无蓝色晶体或晶屑。画面左中部是打开外盖的黄铜机械纸带记录器、印针和带有一深一浅两道简洁印记的纸带；银灰双马尾淡青发尾、橙色护目镜、青绿短技术夹克、深灰检修手套的朔音俯身测试；暖棕卷发、雀斑、芥黄色防水斗篷、铜制工牌、灰裤的少年米洛在旁观察纸带；深灰短发、藏青制服、灰银护甲、暗红围巾的迦朔站在远处入口，两手离开控制杆，控制杆无人触碰。平视横向三层构图，人物比例及旧背景布局一致，无字幕、文字、水印或UI，不出现未修复裂口。"
+    },
+    {
+      "asset_id": "AST_03_05_003",
+      "asset_type": "cg",
+      "description": "钟室的结尾CG，瑟芙琳和洛岚在检修台共同签字，迦朔准备接收登记簿与纸带副本，潮芯仍然在位。",
+      "character_ids": [
+        "CHR_SEFLIN_004",
+        "CHR_LUOLAN_001",
+        "CHR_JIESHUO_006"
+      ],
+      "environment_id": "ENV_FOGTIDE_BELL_CHAMBER",
+      "scene_id": "SEC_03_05_04",
+      "image_prompt": "原创二次元机械幻想游戏剧情CG，16:9。潮汐钟室原背景：青铜大齿轮、深蓝金属墙、蓝青导能管、高窗透入海雾光，中央潮芯仍固定、锁扣闭合。前景右侧检修台摊开一本深蓝封皮维修登记簿和两段纸带，瑟芙琳（深海绿低位侧编长发、浅青发尾、银色潮汐耳饰、深蓝银纹礼仪外套、胸前徽章、铜钥匙环）握笔签字，洛岚（深海蓝短发、右侧银白挑染、白蓝战术长外套、银色肩徽、腰间信号罗盘）在台边共同签字；迦朔（深灰短发、藏青制服、灰银护甲、暗红围巾）站在对侧等待接收资料。中景斜侧视，暖色台灯与冷色潮芯光，纸面不出现可读文字，除三人外无其他角色，无字幕、无水印、无UI。"
+    }
+  ],
+  "generation_statistics": {
+    "character_count": 6,
+    "protagonist_team_count": 3,
+    "chapter_key_character_count": 1,
+    "temporary_support_count": 2,
+    "environment_count": 3,
+    "scene_count": 4,
+    "parent_scene_count": 4,
+    "dialogue_turn_count": 35,
+    "narration_count": 6,
+    "dialogue_record_count": 41,
+    "scene_dialogue_counts": {
+      "SEC_03_05_01": 9,
+      "SEC_03_05_02": 8,
+      "SEC_03_05_03": 10,
+      "SEC_03_05_04": 8
+    },
+    "scene_record_counts": {
+      "SEC_03_05_01": 10,
+      "SEC_03_05_02": 10,
+      "SEC_03_05_03": 11,
+      "SEC_03_05_04": 10
+    },
+    "visual_asset_record_count": 3,
+    "character_appearance_variant_count": 12,
+    "child_chunk_count": 0,
+    "chunking_status": "未执行Chunking，完整保留原始场景与逐条对话结构",
+    "sequence_number_scope": "所有剧情记录使用关卡内全局递增的sequence_no，可按数值恢复剧情顺序；line_id在新旧语料全库中唯一",
+    "entity_reference_status": {
+      "character_ids": "所有角色引用均对应characters中的唯一character_id",
+      "environment_ids": "所有场景和视觉资源的environment_id均对应environments中的唯一environment_id",
+      "scene_ids": "所有视觉资源的scene_id均对应stage.scenes中的section_id",
+      "visual_asset_ids": "所有场景引用的visual_asset_ids均对应visual_assets中的唯一asset_id",
+      "speaker_ids": "所有非旁白台词的speaker_id均对应characters中的唯一character_id"
+    },
+    "story_consistency_notes": [
+      "复用原章节、六名角色、三处环境及所有原始定义；潮汐钟室和下层廊道的环境定义保留旧事故的视觉描述，本关卡的场景旁白和视觉资源明确记录修复后的状态。",
+      "后续事件发生在原关卡恢复运行后的第三天；未规定独立角色故事与本事件之间的具体先后顺序。",
+      "旧事件主动取出潮芯、回波及手动锁定；新事件潮芯始终在位、故障仅发生在纸带记录器、迦朔未使用手动锁定。",
+      "独立角色故事的失物登记簿与本关卡的维修登记簿为不同簿册，归档目的地不同。",
+      "未预先生成Child Chunk；visual_assets仅含结构化描述与image_prompt，不包含尚未生成的图像路径。"
+    ]
+  }
+}

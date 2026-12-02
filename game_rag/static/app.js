@@ -7,7 +7,6 @@ const question = document.querySelector("#question");
 const file = document.querySelector("#image");
 const scope = document.querySelector("#scope");
 const primary = form.querySelector(".primary");
-const sampleId = "AST_03_04_006";
 
 function node(tag, text, className) {
   const item = document.createElement(tag);
@@ -26,7 +25,9 @@ function card(title) {
 function show(result) {
   output.replaceChildren();
   output.hidden = false;
-  const answer = card("检索回答");
+  const answerSections = new Set(result.answer_section_ids);
+  const hasAnswer = result.mode !== "insufficient";
+  const answer = card(hasAnswer ? "检索回答" : "证据提示");
   answer.append(node("p", result.answer, "answer"));
   if (result.clues.ocr) {
     answer.append(node("p", "截图文字\n" + result.clues.ocr, "ocr"));
@@ -56,13 +57,14 @@ function show(result) {
   }
 
   if (result.sections.length) {
-    const sections = card("完整场景");
+    const sections = card(hasAnswer ? "场景原文" : "候选场景");
     for (const scene of result.sections) {
       const entry = node("details");
       const location = scene.source_type === "character_story"
         ? ["角色故事", scene.story_title, scene.section_id]
         : [scene.chapter_title, scene.stage_title, scene.section_id];
-      entry.append(node("summary", scene.title),
+      const role = answerSections.has(scene.section_id) ? "回答依据" : "候选";
+      entry.append(node("summary", hasAnswer ? role + " · " + scene.title : scene.title),
                    node("p", location.join(" / "), "small"));
       if (scene.story_unlock?.note || scene.story_unlock?.after_stage_id) {
         entry.append(node("p", scene.story_unlock.note || "解锁关卡：" + scene.story_unlock.after_stage_id, "small"));
@@ -79,7 +81,7 @@ function show(result) {
   }
 
   if (result.images.length) {
-    const images = card("关联图片");
+    const images = card(hasAnswer ? "关联图片" : "候选图片");
     const gallery = node("div", null, "gallery");
     for (const asset of result.images) {
       const figure = node("figure");
@@ -106,7 +108,7 @@ async function search(sample = false) {
     if (!sample && question.value.trim()) fields.set("question", question.value.trim());
     if (!sample && file.files.length) fields.set("image", file.files[0]);
     if (sample) {
-      const preview = await fetch("/api/assets/" + sampleId);
+      const preview = await fetch("/api/demo/dialogue");
       if (!preview.ok) throw new Error("示例截图不可用");
       fields.set("image", await preview.blob(), "scene-demo.png");
     }
@@ -116,9 +118,15 @@ async function search(sample = false) {
       throw new Error(typeof result.detail === "string" ? result.detail : "请检查输入长度和截图格式");
     }
     show(result);
-    status.textContent = result.participation_total > result.sections.length
-      ? "展示 " + result.sections.length + " / " + result.participation_total + " 个相关场景"
-      : result.sections.length ? "找到 " + result.sections.length + " 个相关场景" : "";
+    if (result.evidence.status === "conflicting") {
+      status.textContent = "线索冲突，请核对候选场景";
+    } else if (result.mode === "insufficient") {
+      status.textContent = result.sections.length ? "找到相似场景，证据不足" : "未找到足够证据";
+    } else if (result.participation_total > result.sections.length) {
+      status.textContent = "展示 " + result.sections.length + " / " + result.participation_total + " 个相关场景";
+    } else {
+      status.textContent = "找到 " + result.answer_section_ids.length + " 个有证据的场景";
+    }
   } catch (error) {
     status.className = "feedback error";
     status.textContent = error.message;

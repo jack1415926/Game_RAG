@@ -1,0 +1,42 @@
+[
+  {
+    "id": "expanded-query-bell-dialogue",
+    "image": "queries/QRY_03_05_003_DIALOGUE_V2.png",
+    "scope": "main",
+    "sections": ["SEC_03_05_02"],
+    "answer_sections": ["SEC_03_05_02"],
+    "line_ids": ["DLG_03_05_012"]
+  },
+  {
+    "id": "old-bell-core-dialogue",
+    "image": "queries/QRY_03_04_001_DIALOGUE.png",
+    "scope": "main",
+    "sections": ["SEC_03_04_02"],
+    "answer_sections": ["SEC_03_04_02"],
+    "line_ids": ["DLG_03_04_014"]
+  },
+  {
+    "id": "old-lock-lever-dialogue",
+    "image": "queries/QRY_03_04_002_DIALOGUE.png",
+    "scope": "main",
+    "sections": ["SEC_03_04_03"],
+    "answer_sections": ["SEC_03_04_03"],
+    "line_ids": ["DLG_03_04_025"]
+  },
+  {
+    "id": "new-lock-cause-dialogue",
+    "image": "queries/QRY_03_05_004_DIALOGUE.png",
+    "scope": "main",
+    "sections": ["SEC_03_05_03"],
+    "answer_sections": ["SEC_03_05_03"],
+    "line_ids": ["DLG_03_05_029"]
+  },
+  {
+    "id": "new-bell-release-dialogue",
+    "image": "queries/QRY_03_05_005_DIALOGUE.png",
+    "scope": "main",
+    "sections": ["SEC_03_05_04"],
+    "answer_sections": ["SEC_03_05_04"],
+    "line_ids": ["DLG_03_05_037"]
+  }
+]

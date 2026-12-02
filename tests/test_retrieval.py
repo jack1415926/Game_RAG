@@ -2,6 +2,7 @@ from copy import deepcopy
 import json
 from math import sqrt
 from pathlib import Path
+from shutil import copyfile
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
@@ -9,7 +10,7 @@ from unittest.mock import Mock, patch
 
 from PIL import Image
 
-from game_rag.corpus import Corpus, DEMO
+from game_rag.corpus import Corpus, DEMO, ROOT
 from game_rag.evaluate import DEFAULT_CASES, evaluate
 from game_rag.models import ModelError
 from game_rag.retrieval import Retriever
@@ -65,6 +66,146 @@ class RetrievalTests(unittest.TestCase):
         factual = AgentLoop(engine).answer("谁主动取出了潮芯？", limit=1)
         self.assertEqual(factual["answer_section_ids"], ["SEC_03_04_02"])
         self.assertEqual(factual["evidence"], {"status": "supported", "retried": False})
+
+    def test_rerank_passages_include_evidence_past_the_scene_prefix(self):
+        corpus = Corpus()
+        sid = "SEC_03_04_03"
+        corpus.scenes[sid]["dialogues"][0]["text"] = "维护日志。" * 750
+        models = OfflineModels()
+        models.rerank = SimpleNamespace(rank=Mock(return_value=[0, 1]))
+        story = Retriever(corpus, models, DEMO / "images").story
+        quote = "水闸控制杆还在缓慢移动"
+        self.assertNotIn(quote, story.scene_text[sid][:3500])
+        story.rerank(quote, [sid, "SEC_03_04_02"])
+        documents = models.rerank.rank.call_args.args[1]
+        self.assertIn(quote, documents[0])
+        self.assertLessEqual(len(documents[0]), 3500)
+
+    def test_expanded_corpus_preserves_event_and_scope_evidence(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            sources = (DEMO / "fogtide.json", ROOT / "data/examples/fogtide_followup.json",
+                       ROOT / "data/examples/character_story.json")
+            for index, source in enumerate(sources):
+                copyfile(source, path / f"{index}.json")
+            corpus = Corpus(path)
+            self.assertEqual((len(corpus.scenes), len(corpus.lines)), (9, 88))
+            engine = Retriever(corpus, OfflineModels(), DEMO / "images")
+            report = evaluate(engine, ROOT / "data/eval/fogtide_expanded.json")
+
+        self.assertEqual(report["cases"], 16)
+        self.assertEqual(report["metrics"]["answer_accuracy"], 1)
+        self.assertEqual(report["metrics"]["labeled_quote_recall"], 1)
+        rows = {row["id"]: row for row in report["results"]}
+        for case, line in (
+            ("expanded-old-core", "DLG_03_04_015"),
+            ("expanded-new-lock", "DLG_03_05_024"),
+            ("expanded-scope-main", "DLG_03_05_018"),
+            ("expanded-scope-character", "LINE_CHAR_SEFLIN_02"),
+            ("expanded-isolated-test", "DLG_03_05_027"),
+        ):
+            with self.subTest(case=case):
+                self.assertIn(line, rows[case]["citation_line_ids"])
+        self.assertEqual(rows["expanded-unknown-installer"]["answer_mode"], "insufficient")
+        for case, phase, sid, lid in (
+            ("expanded-opening-passage", "opening", "SEC_03_05_01", "DLG_03_05_006"),
+            ("expanded-investigation-passage", "investigation", "SEC_03_05_03", "DLG_03_05_024"),
+            ("expanded-repaired-passage", "repaired", "SEC_03_05_04", "DLG_03_05_037"),
+            ("expanded-release", "repaired", "SEC_03_05_04", "DLG_03_05_037"),
+        ):
+            with self.subTest(case=case):
+                row = rows[case]
+                self.assertEqual(row["evidence"]["phase"], phase)
+                self.assertEqual(row["answer_sections"], [sid])
+                self.assertEqual(row["citation_line_ids"], [lid])
+        self.assertEqual(rows["expanded-unknown-berth-fee"]["answer_mode"], "insufficient")
+        self.assertEqual(rows["expanded-unknown-berth-fee"]["citation_line_ids"], [])
+        self.assertEqual(rows["expanded-new-late-cause"]["answer_sections"], ["SEC_03_05_03"])
+        self.assertEqual(rows["expanded-new-late-cause"]["citation_line_ids"][0], "DLG_03_05_029")
+
+        agent = AgentLoop(engine)
+        paraphrases = (
+            "为啥只发出一条关闸指令，纸带却印出了两条关闭标记？",
+            "纸带为什么在单次关闭命令后留下两道印记？",
+            "朔音查明为何只送进一次关闭脉冲，记录器却压出了两道痕迹？",
+        )
+        for question in paraphrases:
+            with self.subTest(question=question):
+                result = agent.answer(question)
+                self.assertEqual(result["routes"]["causal"], ["SEC_03_05_03"])
+                self.assertEqual(result["answer_section_ids"], ["SEC_03_05_03"])
+                self.assertEqual(result["citations"][0]["line_id"], "DLG_03_05_029")
+                self.assertIn("止挡销装反", result["answer"])
+        for question, scope in (
+            ("纸带为什么在一次关闭指令后变成了绿色？", "all"),
+            ("为什么纸上多印了一道？是不是纸带被临时换成了蓝色？", "all"),
+            (paraphrases[0], "character_story"),
+        ):
+            with self.subTest(question=question, scope=scope):
+                result = agent.answer(question, scope=scope)
+                self.assertEqual(result["mode"], "insufficient")
+                self.assertEqual(result["citations"], [])
+
+        duplicate = deepcopy(corpus.scenes["SEC_03_05_03"])
+        duplicate["section_id"] = "TEST_AMBIGUOUS_CAUSE"
+        for line in duplicate["dialogues"]:
+            line["line_id"] += "_DUPLICATE"
+        corpus.scenes[duplicate["section_id"]] = duplicate
+        self.assertIsNone(engine.story.causal_evidence(paraphrases[0], None))
+
+    def test_temporal_excerpt_excludes_earlier_and_pending_decisions(self):
+        question = "设备修复后，港务署对货船通行作了什么安排？"
+        early = "港务署暂缓货船通行。"
+        for ending, mode in (
+            ("修复设备后，港务署恢复货船通行。", "extractive"),
+            ("修复设备后，众人只收到进度通知。港务署尚未决定是否恢复货船通行。", "insufficient"),
+        ):
+            with self.subTest(ending=ending):
+                corpus = Corpus()
+                corpus.lines["DLG_03_04_023"][1]["text"] = early + ending
+                result = AgentLoop(Retriever(corpus, OfflineModels(), DEMO / "images")).answer(question)
+                self.assertEqual(result["mode"], mode)
+                self.assertNotIn("暂缓", result["answer"])
+                if mode == "extractive":
+                    self.assertIn("恢复货船通行", result["answer"])
+                    self.assertEqual(result["citations"][0]["text"], early + ending)
+                else:
+                    self.assertEqual(result["citations"], [])
+
+    def test_dialogue_screenshot_robustness(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            source_files = (DEMO / "fogtide.json", ROOT / "data/examples/fogtide_followup.json",
+                            ROOT / "data/examples/character_story.json")
+            for source in source_files:
+                copyfile(source, path / source.name)
+            images = path / "images"
+            images.mkdir()
+            for folder in (DEMO / "images", ROOT / "data/examples/images"):
+                for source in folder.glob("AST_*.png"):
+                    copyfile(source, images / source.name)
+            engine = Retriever(Corpus(path), OfflineModels(), images)
+            report = evaluate(engine, ROOT / "data/eval/fogtide_dialogue_robustness.json")
+            screenshot = Image.new("RGB", (64, 64), "white")
+            with patch("game_rag.vision.recognize", return_value="关闭印记"):
+                ambiguous = AgentLoop(engine).answer("", screenshot, scope="main")
+                typed = AgentLoop(engine).answer("水闸控制杆还在缓慢移动", screenshot, scope="main")
+
+        self.assertEqual(report["cases"], 8)
+        for metric in ("answer_accuracy", "evidence_status_accuracy", "labeled_quote_recall"):
+            self.assertEqual(report["metrics"][metric], 1)
+        self.assertGreater(len(ambiguous["routes"]["ocr_to_text"]), 1)
+        self.assertEqual(ambiguous["mode"], "insufficient")
+        self.assertEqual(ambiguous["citations"], [])
+        self.assertEqual(typed["answer_section_ids"], ["SEC_03_04_03"])
+
+    def test_name_question_can_cite_an_explicit_name(self):
+        corpus = Corpus()
+        corpus.lines["DLG_03_04_023"][1]["text"] = "机关上的铭牌刻着迦朔。"
+        engine = Retriever(corpus, OfflineModels(), DEMO / "images")
+        result = AgentLoop(engine).answer("机关上的铭牌刻着谁的名字？")
+        self.assertEqual(result["answer_section_ids"], ["SEC_03_04_03"])
+        self.assertEqual(result["citations"][0]["line_id"], "DLG_03_04_023")
 
     def test_direct_scene_and_line_lookup(self):
         agent = AgentLoop(self.engine)
@@ -154,13 +295,14 @@ class RetrievalTests(unittest.TestCase):
                 self.assertEqual(result["mode"], "insufficient")
                 self.assertEqual(result["citations"], [])
 
-    def test_weak_visual_scores_cannot_confirm_a_scene(self):
+    def test_visual_vector_proposes_candidates_without_confirming_them(self):
         frame = Image.new("RGB", (200, 100), "white")
         with TemporaryDirectory() as directory:
             models = OfflineModels()
             models.visual = SimpleNamespace(url="https://example.test/vision", model="mock")
             models.index_dir = Path(directory)
             engine = Retriever(Corpus(), models, DEMO / "images", load_index=False)
+            agent = AgentLoop(engine)
             vector = engine.vision.vector
             scores = [0.004 + index * 0.00001 for index in range(len(vector.ids))]
             with (
@@ -168,13 +310,32 @@ class RetrievalTests(unittest.TestCase):
                 patch("game_rag.vision.recognize", return_value=""),
             ):
                 vector.build([[score, sqrt(1 - score * score)] for score in scores])
-                weak = AgentLoop(engine).answer("", frame)
+                weak = agent.answer("", frame)
                 self.assertTrue(weak["sections"])
                 self.assertEqual(weak["mode"], "insufficient")
                 scores[vector.ids.index(("assets", "AST_03_04_006", ""))] = 0.95
                 vector.build([[score, sqrt(1 - score * score)] for score in scores])
-                strong = AgentLoop(engine).answer("", frame)
-                self.assertEqual(strong["answer_section_ids"], ["SEC_03_04_03"])
+                strong = agent.answer("", frame)
+                self.assertEqual(strong["routes"]["image_to_image"][0], "SEC_03_04_03")
+                self.assertIsNone(strong["clues"]["strong_image_scene"])
+                self.assertEqual(strong["mode"], "insufficient")
+                self.assertEqual(strong["citations"], [])
+
+                reference = read_image((DEMO / "images/AST_03_04_007.png").read_bytes())
+                local = agent.answer("", reference)
+                self.assertEqual(local["clues"]["strong_image_scene"], "SEC_03_04_04")
+                self.assertEqual(local["answer_section_ids"], ["SEC_03_04_04"])
+
+                typed = agent.answer("你主动取出了潮芯", frame)
+                self.assertEqual(typed["answer_section_ids"], ["SEC_03_04_02"])
+
+            with (
+                patch.object(engine.vision, "embed", return_value=[[1, 0]]),
+                patch("game_rag.vision.recognize", return_value="你主动取出了潮芯"),
+            ):
+                ocr = agent.answer("", frame)
+            self.assertEqual(ocr["answer_section_ids"], ["SEC_03_04_02"])
+            self.assertEqual(ocr["citations"][0]["line_id"], "DLG_03_04_014")
 
     def test_rerank_failures_use_local_candidates(self):
         models = OfflineModels()

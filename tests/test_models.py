@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import patch
 
 import httpx
+from PIL import Image
 
 from game_rag.corpus import Corpus, DEMO
 from game_rag.models import Endpoint, ModelError
@@ -55,6 +56,81 @@ class ModelContractTests(unittest.TestCase):
             self.assertTrue(result["capabilities"]["visual_vector"])
             self.assertEqual(modalities, {"text", "image"})
             self.assertEqual(result["sections"][0]["section_id"], "SEC_03_04_03")
+            self.assertEqual(result["embedding_fallbacks"], {})
+
+    def test_query_embeddings_fall_back_without_disabling_loaded_indexes(self):
+        failures = {"/embeddings": None, "/vision": None}
+
+        def respond(request):
+            failure = failures[request.url.path]
+            if failure == "limit":
+                return httpx.Response(429)
+            if failure == "timeout":
+                raise httpx.ReadTimeout("test timeout", request=request)
+            body = json.loads(request.content)
+            vector = [1, 1, 1] if failure == "dimension" else [1, 1]
+            if request.url.path == "/embeddings":
+                return httpx.Response(200, json={"data": [
+                    {"index": i, "embedding": vector} for i, _ in enumerate(body["input"])
+                ]})
+            return httpx.Response(200, json={"output": {"embeddings": [
+                {"index": i, "embedding": vector} for i, _ in enumerate(body["input"]["contents"])
+            ]}})
+
+        config = {
+            "TEXT_EMBED_URL": "https://example.test/embeddings", "TEXT_EMBED_MODEL": "text",
+            "VISUAL_EMBED_URL": "https://example.test/vision", "VISUAL_EMBED_MODEL": "vision",
+        }
+        with (TemporaryDirectory() as directory, patch.dict("os.environ", config),
+              httpx.Client(transport=httpx.MockTransport(respond)) as client):
+            models = SimpleNamespace(text=Endpoint("TEXT_EMBED", client), visual=Endpoint("VISUAL_EMBED", client),
+                                     index_dir=Path(directory), rerank=None, chat=None)
+            engine = Retriever(Corpus(), models, DEMO / "images", load_index=False)
+            engine.story.build_index()
+            engine.vision.build_index()
+            agent = AgentLoop(engine)
+            query = "水闸控制杆还在缓慢移动"
+            blank = Image.new("RGB", (64, 64), "white")
+            routes = {"text_to_text", "text_to_image", "ocr_to_text", "image_to_image"}
+            for failure, reason in (
+                ("limit", "HTTP 429"),
+                ("timeout", "response unavailable"),
+                ("dimension", "embedding dimensions differ"),
+            ):
+                with self.subTest(failure=failure), patch("game_rag.vision.recognize", return_value=query):
+                    failures.update(dict.fromkeys(failures, failure))
+                    result = agent.answer(query, blank)
+                    self.assertEqual(set(result["embedding_fallbacks"]), routes)
+                    self.assertTrue(all(reason in message for message in result["embedding_fallbacks"].values()))
+                    self.assertEqual(result["answer_section_ids"], ["SEC_03_04_03"])
+                    self.assertEqual(result["citations"][0]["line_id"], "DLG_03_04_025")
+
+            failures.update(dict.fromkeys(failures, "limit"))
+            with patch("game_rag.vision.recognize", return_value=query):
+                ocr = agent.answer("", blank)
+            self.assertEqual(ocr["answer_section_ids"], ["SEC_03_04_03"])
+            self.assertEqual(set(ocr["embedding_fallbacks"]), {"ocr_to_text", "image_to_image"})
+
+            photo = read_image((DEMO / "images/AST_03_04_007.png").read_bytes())
+            with patch("game_rag.vision.recognize", return_value=""):
+                visual = agent.answer("", photo)
+            self.assertEqual(visual["answer_section_ids"], ["SEC_03_04_04"])
+            self.assertEqual(visual["images"][0]["asset_id"], "AST_03_04_007")
+            self.assertEqual(set(visual["embedding_fallbacks"]), {"image_to_image"})
+
+            portrait = agent.answer("瑟芙琳在潮汐钟室，深海绿色长发与礼仪外套的角色立绘")
+            self.assertEqual(portrait["images"][0]["asset_id"], "AST_03_04_004")
+            self.assertEqual(set(portrait["embedding_fallbacks"]), {"text_to_text", "text_to_image"})
+
+            with self.assertRaisesRegex(ModelError, "TEXT_EMBED returned HTTP 429"):
+                engine.story.build_index()
+            with self.assertRaisesRegex(ModelError, "VISUAL_EMBED returned HTTP 429"):
+                engine.vision.build_index()
+
+            failures["/embeddings"] = None
+            self.assertEqual(set(agent.answer(query)["embedding_fallbacks"]), {"text_to_image"})
+            failures["/vision"] = None
+            self.assertEqual(agent.answer(query)["embedding_fallbacks"], {})
 
     def test_generated_answer_cannot_publish_unknown_citation(self):
         class Chat:

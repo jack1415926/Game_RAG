@@ -15,6 +15,7 @@ from .vision import IMAGE_LIMIT, read_image
 
 
 STATIC = ROOT / "game_rag" / "static"
+DEMO_DIALOGUE = ROOT / "data/eval/queries/QRY_03_04_002_DIALOGUE.png"
 REQUEST_LIMIT = IMAGE_LIMIT + 32 * 1024
 
 
@@ -80,6 +81,12 @@ def create_app(source=None, images=None):
         if path is None:
             raise HTTPException(404, "图片不存在")
         return FileResponse(path)
+
+    @app.get("/api/demo/dialogue", include_in_schema=False)
+    def demo_dialogue(request: Request):
+        if "DLG_03_04_025" not in request.app.state.engine.corpus.lines or not DEMO_DIALOGUE.is_file():
+            raise HTTPException(404, "示例截图不可用")
+        return FileResponse(DEMO_DIALOGUE)
 
     @app.post("/api/query")
     async def query(

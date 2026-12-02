@@ -57,6 +57,8 @@ def evaluate(engine, cases_path):
         expected_sections = set(case.get("answer_sections", case.get("sections", [])))
         answer_sections = set(result["answer_section_ids"])
         expected_facts = case.get("answer_contains", [])
+        if "evidence_status" in case:
+            score("evidence_status_accuracy", result["evidence"]["status"] == case["evidence_status"])
         if "answerable" in case or expected_sections or expected_facts:
             expected_answered = case.get("answerable", True)
             answer = compact(result["answer"])

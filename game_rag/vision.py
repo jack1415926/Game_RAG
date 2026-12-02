@@ -131,19 +131,30 @@ class Vision:
         self.vector.build(vectors)
         return len(vectors)
 
-    def text_matches(self, query, limit=10, use_dense=True, allowed_assets=None):
+    def query_vectors(self, content, route, embedding_fallbacks):
+        if not self.vector or self.vector.index is None:
+            return []
+        try:
+            vector, = self.embed([content])
+            return self.vector.search_with_scores(vector, len(self.vector.ids))
+        except ModelError as exc:
+            if embedding_fallbacks is not None:
+                embedding_fallbacks[route] = str(exc)
+            return []
+
+    def text_matches(self, query, limit=10, use_dense=True, allowed_assets=None, *, embedding_fallbacks=None):
         def allowed(aid):
             return allowed_assets is None or aid in allowed_assets
 
         lexical = ranked({aid: score for aid, score in self.bm25.scores(query).items() if allowed(aid)}, limit)
         semantic = []
-        if use_dense and self.paths and self.vector and self.vector.index is not None:
-            vector, = self.embed([{"text": query}])
-            semantic = [key for role, key, _ in self.vector.search(vector, len(self.vector.ids))
+        if use_dense and self.paths:
+            hits = self.query_vectors({"text": query}, "text_to_image", embedding_fallbacks)
+            semantic = [key for (role, key, _), _score in hits
                         if role == "assets" and allowed(key)][:limit]
         return fuse([(1, semantic), (1, lexical)], limit)
 
-    def image_signals(self, image, allowed_assets):
+    def image_signals(self, image, allowed_assets, embedding_fallbacks=None):
         feature = preview_features(image)
         distances = {}
         brightness = float(feature.mean())
@@ -157,8 +168,7 @@ class Vision:
             distances[aid] = float(min(raw, corrected))
         semantic = []
         if self.vector and self.vector.index is not None:
-            vector, = self.embed([{"image": data_uri(image)}])
-            semantic = self.vector.search_with_scores(vector, len(self.vector.ids))
+            semantic = self.query_vectors({"image": data_uri(image)}, "image_to_image", embedding_fallbacks)
         return distances, semantic
 
     def entity_matches(self, distances, semantic, role, image_hits):
@@ -179,16 +189,18 @@ class Vision:
         return fuse([(2, linked(local)), (2, linked(visual_refs)),
                      (2, [eid for eid, _ in descriptions]), (1, linked(image_hits))], 5), descriptions
 
-    def presearch(self, image, story, allowed_scenes=None):
+    def presearch(self, image, story, allowed_scenes=None, *, embedding_fallbacks=None):
         if image is None:
             return {"ocr": "", "image_ids": [], "close_image_ids": [],
                     "strong_image_scene": None,
                     "character_ids": [], "environment_ids": [], "appearances": [], "line_ids": []}, {}, []
         allowed_assets = {aid for aid in self.paths if allowed_scenes is None
                           or self.corpus.assets[aid]["scene_id"] in allowed_scenes}
+        ocr_fallbacks = {}
         with ThreadPoolExecutor(max_workers=2) as pool:
-            dialogue = pool.submit(self.dialogue_matches, image, story, allowed_scenes)
-            distances, scored = self.image_signals(image, allowed_assets)
+            dialogue = pool.submit(self.dialogue_matches, image, story, allowed_scenes, ocr_fallbacks)
+            distances, scored = self.image_signals(image, allowed_assets, embedding_fallbacks)
+            semantic = [key for key, _ in scored]
             if allowed_scenes is not None:
                 characters, environments = self.corpus.scene_entities(allowed_scenes)
                 eligible = {
@@ -196,26 +208,17 @@ class Vision:
                     "characters": characters,
                     "environments": environments,
                 }
-                scored = [(key, score) for key, score in scored if key[1] in eligible[key[0]]]
-            semantic = [key for key, _ in scored]
+                semantic = [key for key in semantic if key[1] in eligible[key[0]]]
             near = ranked({aid: -distance for aid, distance in distances.items() if distance < 0.10}, 10)
             close = [aid for aid in near if distances[aid] < 0.04]
             assets = [aid for role, aid, _ in semantic if role == "assets" and aid in allowed_assets][:10]
-            scene_scores = {}
-            for (role, aid, _), score in scored:
-                if role == "assets" and aid in allowed_assets:
-                    scene_scores.setdefault(self.corpus.assets[aid]["scene_id"], score)
-            strongest = ranked(scene_scores, 2)
-            strong_scene = None
-            if strongest and scene_scores[strongest[0]] >= 0.75 and (
-                len(strongest) == 1 or scene_scores[strongest[0]] - scene_scores[strongest[1]] >= 0.06
-            ):
-                strong_scene = strongest[0]
             image_hits = fuse([(1, near), (1, assets)], 10)
             characters = pool.submit(self.entity_matches, distances, semantic, "characters", image_hits)
             environment_ids, _ = self.entity_matches(distances, semantic, "environments", image_hits)
             character_ids, descriptions = characters.result()
             ocr, routes, line_ids, dense_support = dialogue.result()
+        if embedding_fallbacks is not None:
+            embedding_fallbacks.update(ocr_fallbacks)
         ocr_characters = story.entities(ocr, self.corpus.characters)
         ocr_environments = story.entities(ocr, self.corpus.environments)
         if allowed_scenes is not None:
@@ -223,7 +226,7 @@ class Vision:
             ocr_environments = [eid for eid in ocr_environments if eid in eligible["environments"]]
         return {
             "ocr": ocr, "image_ids": image_hits, "close_image_ids": close,
-            "strong_image_scene": strong_scene,
+            "strong_image_scene": self.corpus.assets[close[0]]["scene_id"] if close else None,
             "character_ids": fuse([(1, character_ids), (2, ocr_characters)], 5),
             "environment_ids": fuse([(1, environment_ids), (2, ocr_environments)], 5),
             "appearances": [
@@ -235,8 +238,8 @@ class Vision:
         }, routes, dense_support
 
     @staticmethod
-    def dialogue_matches(image, story, allowed_scenes):
+    def dialogue_matches(image, story, allowed_scenes, embedding_fallbacks=None):
         ocr = recognize(image)[:1500]
         if not ocr:
             return "", {}, [], []
-        return ocr, *story.ocr_routes(ocr, allowed_scenes)
+        return ocr, *story.ocr_routes(ocr, allowed_scenes, embedding_fallbacks)

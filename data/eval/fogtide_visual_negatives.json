@@ -1,0 +1,14 @@
+[
+  {
+    "id": "unknown-bell-astrolabe",
+    "image": "queries/QRY_03_05_NEG_BELL.png",
+    "scope": "main",
+    "answerable": false
+  },
+  {
+    "id": "unknown-lock-automaton",
+    "image": "queries/QRY_03_05_NEG_LOCK.png",
+    "scope": "main",
+    "answerable": false
+  }
+]

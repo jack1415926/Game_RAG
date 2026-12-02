@@ -1,0 +1,239 @@
+[
+  {
+    "id": "expanded-old-core",
+    "question": "《无声的第七钟》里，谁主动把潮芯从主传导槽拆了下来？",
+    "scope": "all",
+    "answerable": true,
+    "sections": [
+      "SEC_03_04_02"
+    ],
+    "answer_sections": [
+      "SEC_03_04_02"
+    ],
+    "line_ids": [
+      "DLG_03_04_015"
+    ],
+    "answer_contains": [
+      "瑟芙琳",
+      "决定先取出潮芯"
+    ]
+  },
+  {
+    "id": "expanded-new-core",
+    "question": "纸带出现两道关闭印记后，瑟芙琳在钟室有没有取出潮芯？当时潮芯在哪里？",
+    "scope": "all",
+    "answerable": true,
+    "sections": [
+      "SEC_03_05_02"
+    ],
+    "answer_sections": [
+      "SEC_03_05_02"
+    ],
+    "line_ids": [
+      "DLG_03_05_012"
+    ],
+    "answer_contains": [
+      "没有取出潮芯",
+      "主传导槽内"
+    ]
+  },
+  {
+    "id": "expanded-old-lock",
+    "question": "第一次水闸错误关闭时，哪位港口守卫赶来用手动锁定装置固定控制杆？",
+    "scope": "all",
+    "answerable": true,
+    "sections": [
+      "SEC_03_04_03"
+    ],
+    "answer_sections": [
+      "SEC_03_04_03"
+    ],
+    "line_ids": [
+      "DLG_03_04_025"
+    ],
+    "answer_contains": [
+      "迦朔",
+      "手动锁定装置把它固定住"
+    ]
+  },
+  {
+    "id": "expanded-new-lock",
+    "question": "纸带记录器检查期间，迦朔有没有用锁定装置固定水闸控制杆？他承担什么工作？",
+    "scope": "all",
+    "answerable": true,
+    "sections": [
+      "SEC_03_05_03"
+    ],
+    "answer_sections": [
+      "SEC_03_05_03"
+    ],
+    "line_ids": [
+      "DLG_03_05_024"
+    ],
+    "answer_contains": [
+      "没有使用手动锁定装置",
+      "看守检修区"
+    ]
+  },
+  {
+    "id": "expanded-old-resonance",
+    "question": "《无声的第七钟》中，廊道里是什么东西卡在传感管破损处，导致控制信号一次次反射？",
+    "scope": "all",
+    "answerable": true,
+    "sections": [
+      "SEC_03_04_03"
+    ],
+    "answer_sections": [
+      "SEC_03_04_03"
+    ],
+    "line_ids": [
+      "DLG_03_04_030"
+    ],
+    "answer_contains": [
+      "共振晶体",
+      "裂口"
+    ]
+  },
+  {
+    "id": "expanded-new-late-cause",
+    "question": "第二次调查中，为什么只来了一次关闭指令，纸上却多印了一道？具体是哪个零件出了什么问题？",
+    "scope": "all",
+    "answerable": true,
+    "sections": [
+      "SEC_03_05_03"
+    ],
+    "answer_sections": [
+      "SEC_03_05_03"
+    ],
+    "line_ids": [
+      "DLG_03_05_029"
+    ],
+    "answer_contains": [
+      "止挡销装反",
+      "再次碰到纸带"
+    ]
+  },
+  {
+    "id": "expanded-scope-main",
+    "question": "瑟芙琳从钟室柜子里拿出的登记簿是什么登记簿，打算送到哪里？",
+    "scope": "main",
+    "answerable": true,
+    "sections": [
+      "SEC_03_05_02"
+    ],
+    "answer_sections": [
+      "SEC_03_05_02"
+    ],
+    "line_ids": [
+      "DLG_03_05_018"
+    ],
+    "answer_contains": [
+      "维修登记簿",
+      "港务署档案室"
+    ]
+  },
+  {
+    "id": "expanded-scope-character",
+    "question": "瑟芙琳从钟室柜子里拿出的登记簿是什么登记簿，打算送到哪里？",
+    "scope": "character_story",
+    "answerable": true,
+    "sections": [
+      "SEC_CHAR_SEFLIN_01"
+    ],
+    "answer_sections": [
+      "SEC_CHAR_SEFLIN_01"
+    ],
+    "line_ids": [
+      "LINE_CHAR_SEFLIN_02"
+    ],
+    "answer_contains": [
+      "失物登记簿",
+      "码头值班室"
+    ]
+  },
+  {
+    "id": "expanded-isolated-test",
+    "question": "朔音怎么把纸带记录器本身的故障和水闸控制线路的故障区分开？她在隔离后送入了多少测试信号？",
+    "scope": "all",
+    "answerable": true,
+    "sections": [
+      "SEC_03_05_03"
+    ],
+    "answer_sections": [
+      "SEC_03_05_03"
+    ],
+    "line_ids": [
+      "DLG_03_05_027"
+    ],
+    "answer_contains": [
+      "断开记录器的输入支路",
+      "一次模拟关闭脉冲"
+    ]
+  },
+  {
+    "id": "expanded-release",
+    "question": "两道关闭印记的异常修好后，港务署对暂缓通行的货船作出了什么决定？",
+    "scope": "all",
+    "answerable": true,
+    "sections": [
+      "SEC_03_05_04"
+    ],
+    "answer_sections": [
+      "SEC_03_05_04"
+    ],
+    "line_ids": [
+      "DLG_03_05_037"
+    ],
+    "answer_contains": [
+      "恢复通行"
+    ]
+  },
+  {
+    "id": "expanded-unknown-installer",
+    "question": "后来查出回程拨片的止挡销装反了，最初把止挡销装反的维修人员叫什么名字？",
+    "scope": "all",
+    "answerable": false
+  },
+  {
+    "id": "expanded-unknown-bell-owner",
+    "question": "《铃下的失物登记簿》里，那只坏掉的铜铃的铃柄上刻着谁的名字？",
+    "scope": "character_story",
+    "answerable": false
+  },
+  {
+    "id": "expanded-opening-passage",
+    "question": "纸带异常调查开始时，洛岚对货船通行作了什么安排？",
+    "scope": "main",
+    "answerable": true,
+    "sections": ["SEC_03_05_01"],
+    "answer_sections": ["SEC_03_05_01"],
+    "line_ids": ["DLG_03_05_006"],
+    "answer_contains": ["暂缓下一批货船通行"]
+  },
+  {
+    "id": "expanded-investigation-passage",
+    "question": "纸带异常调查期间，迦朔有没有使用手动锁定装置？",
+    "scope": "main",
+    "answerable": true,
+    "sections": ["SEC_03_05_03"],
+    "answer_sections": ["SEC_03_05_03"],
+    "line_ids": ["DLG_03_05_024"],
+    "answer_contains": ["没有使用手动锁定装置"]
+  },
+  {
+    "id": "expanded-repaired-passage",
+    "question": "纸带记录器修复验收后港务署对等待通行的货船怎么安排？",
+    "scope": "main",
+    "answerable": true,
+    "sections": ["SEC_03_05_04"],
+    "answer_sections": ["SEC_03_05_04"],
+    "line_ids": ["DLG_03_05_037"],
+    "answer_contains": ["下一批货船恢复通行"]
+  },
+  {
+    "id": "expanded-unknown-berth-fee",
+    "question": "纸带记录器修复后，港务署对等待通行的货船缴纳的泊位费作出了什么决定？",
+    "scope": "main",
+    "answerable": false
+  }
+]

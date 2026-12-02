@@ -53,7 +53,7 @@ class AgentLoop:
             return {**info, "citations": [], "answer": "问题、字幕或画面的线索指向不同场景。可在候选场景中核对原文。",
                     "mode": "insufficient"}
         if info["evidence"]["status"] != "supported":
-            return {**info, "citations": [], "answer": "现有资料中证据不足。试试角色名、原始台词或更清晰的截图。",
+            return {**info, "citations": [], "answer": "现有资料中证据不足。可补充带对白的截图或台词关键词。",
                     "mode": "insufficient"}
         aggregate = any(word in query for word in ("哪些", "所有", "汇总", "经历"))
         supported = set(info["supported_section_ids"])
@@ -64,8 +64,9 @@ class AgentLoop:
         selected = [quote for quote in info["citations"] if quote["section_id"] in focus_ids]
         identifier = query.strip()
         line_lookup = identifier in self.engine.corpus.lines
+        phase = info["evidence"].get("phase")
         if self.engine.models.chat and not (
-            info["participation_query"] or line_lookup or identifier in self.engine.corpus.scenes
+            phase or info["participation_query"] or line_lookup or identifier in self.engine.corpus.scenes
         ):
             generated = self.generate(
                 query, info["clues"]["ocr"], focus, selected, info["clues"]["target_character_ids"]
@@ -83,9 +84,11 @@ class AgentLoop:
             scene_quotes = [quote for quote in selected if quote["section_id"] == sid]
             refs = " ".join(f"[{quote['line_id']}]" for quote in scene_quotes)
             summary = scene.get("summary") or "可在场景中查看原始对白"
-            if scene_quotes and (QUESTION_WORDS.search(query) or line_lookup):
-                quote = scene_quotes[0]
-                summary += f"\n{quote['speaker']}：{quote['text']}"
+            if phase:
+                summary = "\n".join(f"{quote['speaker']}：{quote['excerpt']}" for quote in scene_quotes)
+            elif scene_quotes and (QUESTION_WORDS.search(query) or line_lookup):
+                quoted = scene_quotes[:1] if line_lookup else scene_quotes
+                summary += "".join(f"\n{quote['speaker']}：{quote['text']}" for quote in quoted)
             paragraphs.append(f"《{scene['title']}》\n{summary} {refs}".rstrip())
         return {**info, "answer": "\n\n".join(paragraphs), "citations": selected, "mode": "extractive",
                 "answer_section_ids": [scene["section_id"] for scene in focus]}

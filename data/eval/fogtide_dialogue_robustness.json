@@ -1,0 +1,68 @@
+[
+  {
+    "id": "old-lock-720p-jpeg",
+    "image": "queries/robustness/old_lock_720p_q60.jpg",
+    "scope": "main",
+    "sections": ["SEC_03_04_03"],
+    "answer_sections": ["SEC_03_04_03"],
+    "line_ids": ["DLG_03_04_025"],
+    "evidence_status": "supported"
+  },
+  {
+    "id": "new-lock-720p-jpeg",
+    "image": "queries/robustness/new_lock_720p_q42.jpg",
+    "scope": "main",
+    "sections": ["SEC_03_05_03"],
+    "answer_sections": ["SEC_03_05_03"],
+    "line_ids": ["DLG_03_05_029"],
+    "evidence_status": "supported"
+  },
+  {
+    "id": "old-lock-first-line-only",
+    "image": "queries/robustness/old_lock_first_line.png",
+    "scope": "main",
+    "sections": ["SEC_03_04_03"],
+    "answer_sections": ["SEC_03_04_03"],
+    "line_ids": ["DLG_03_04_025"],
+    "evidence_status": "supported"
+  },
+  {
+    "id": "new-lock-cause-fragment",
+    "image": "queries/robustness/new_lock_cause_fragment.png",
+    "scope": "main",
+    "sections": ["SEC_03_05_03"],
+    "answer_sections": ["SEC_03_05_03"],
+    "line_ids": ["DLG_03_05_029"],
+    "evidence_status": "supported"
+  },
+  {
+    "id": "generic-port-authority-only",
+    "image": "queries/robustness/generic_port_authority.png",
+    "scope": "main",
+    "answerable": false
+  },
+  {
+    "id": "generic-paper-tape-only",
+    "image": "queries/robustness/generic_paper_tape.png",
+    "scope": "main",
+    "answerable": false
+  },
+  {
+    "id": "release-screenshot-conflicts-with-old-lock-question",
+    "image": "queries/QRY_03_05_005_DIALOGUE.png",
+    "question": "水闸控制杆还在缓慢移动",
+    "scope": "main",
+    "answerable": false,
+    "evidence_status": "conflicting"
+  },
+  {
+    "id": "release-screenshot-agrees-with-release-question",
+    "image": "queries/QRY_03_05_005_DIALOGUE.png",
+    "question": "下一批货船恢复通行",
+    "scope": "main",
+    "sections": ["SEC_03_05_04"],
+    "answer_sections": ["SEC_03_05_04"],
+    "line_ids": ["DLG_03_05_037"],
+    "evidence_status": "supported"
+  }
+]

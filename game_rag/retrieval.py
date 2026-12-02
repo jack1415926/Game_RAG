@@ -2,7 +2,7 @@
 import re
 
 from .models import ModelError
-from .search import QUESTION_WORDS, StorySearch, fuse
+from .search import MIN_QUOTE_CHARS, QUESTION_WORDS, StorySearch, compact, fuse
 from .vision import Vision, data_uri, read_image
 
 
@@ -33,6 +33,7 @@ class Retriever:
         allowed_scenes = self.corpus.scene_ids(scope)
         identifier = query.strip()
         is_identifier = identifier in self.corpus.scenes or identifier in self.corpus.lines
+        question, allowed_scenes, context_scenes, phase = self.story.question_context(query, allowed_scenes)
         participation = self.story.participation_targets(query) if image is None and not is_identifier else []
         appearance = self.story.appearance_targets(query) if image is None and not participation and not is_identifier else []
         if appearance and self.story.exact_lines(query):
@@ -44,17 +45,21 @@ class Retriever:
         ))
         if target_characters:
             allowed_scenes = set(role_scenes)
-        clues, ocr_routes, dense_ocr = self.vision.presearch(image, self.story, allowed_scenes)
+        embedding_fallbacks = {}
+        clues, ocr_routes, dense_ocr = self.vision.presearch(
+            image, self.story, allowed_scenes, embedding_fallbacks=embedding_fallbacks
+        )
         ocr_text = clues["ocr"]
         text_routes, _, dense_text = (
-            self.story.text_search(query, allowed_scenes=allowed_scenes)
+            self.story.text_search(question, allowed_scenes=allowed_scenes, embedding_fallbacks=embedding_fallbacks)
             if query else ({}, [], [])
         )
         allowed_assets = None if allowed_scenes is None else {
             aid for aid, asset in self.corpus.assets.items() if asset["scene_id"] in allowed_scenes
         }
         image_text_ids = (
-            self.vision.text_matches(query, allowed_assets=allowed_assets) if query and not is_identifier else []
+            self.vision.text_matches(query, allowed_assets=allowed_assets, embedding_fallbacks=embedding_fallbacks)
+            if query and not is_identifier else []
         )
 
         def scene_ids(asset_ids):
@@ -83,46 +88,73 @@ class Retriever:
         evidence_query = "\n".join(part for part in (query, ocr_text) if part)
         exact_query = set(text_routes.get("identifier", text_routes.get("exact", (0, [])))[1])
         exact_ocr = set(ocr_routes.get("exact", (0, []))[1])
-        strong_images = set(scene_ids(clues["close_image_ids"][:1]))
-        if not strong_images and clues["strong_image_scene"]:
-            strong_images.add(clues["strong_image_scene"])
-        confirmed = [signal for signal in (exact_query or set(dense_text), exact_ocr or set(dense_ocr), strong_images)
+        has_ocr_phrase = len(compact(ocr_text)) >= MIN_QUOTE_CHARS
+        unique_exact_ocr = exact_ocr if len(exact_ocr) == 1 else set()
+        ocr_support = set(dense_ocr) if not exact_ocr and has_ocr_phrase else unique_exact_ocr
+        strong_scene = clues["strong_image_scene"]
+        strong_images = {strong_scene} if strong_scene else set()
+        confirmed = [signal for signal in (exact_query or set(dense_text), ocr_support, strong_images)
                      if signal]
         conflict = len(confirmed) > 1 and not set.intersection(*confirmed)
         visual_lookup = not query or bool(SCREENSHOT_LOOKUP.fullmatch(query))
         support = set(role_scenes).union(exact_query, dense_text)
         if visual_lookup and image is not None:
-            support.update(exact_ocr, dense_ocr, strong_images)
-        support.update(sid for sid in ids if self.story.supports_text(query, sid))
+            support.update(ocr_support, strong_images)
+        support.update(sid for sid in ids if self.story.supports_text(question, sid))
 
         retry_needed = supplement and (not ids or ids[0] not in support or conflict)
         fuzzy_lines = []
         if retry_needed:
-            retry, fuzzy_lines = self.story.supplement(query, ocr_text, allowed_scenes)
+            retry, fuzzy_lines = self.story.supplement(question, ocr_text, allowed_scenes)
             shared_entities = [sid for sid in linked_environments if sid in linked_characters]
             routes["supplement"] = fuse([(2, retry), (1, shared_entities)], 10)
             ids = fuse([*combined, (2, routes["supplement"])], 15)
             fuzzy_scenes = {self.corpus.lines[lid][0] for lid in fuzzy_lines}
-            if not support and len(fuzzy_scenes) == 1 and (visual_lookup or not QUESTION_WORDS.search(query)):
+            ocr_can_supplement = visual_lookup and has_ocr_phrase and not exact_ocr
+            if not support and len(fuzzy_scenes) == 1 and (
+                ocr_can_supplement or (not visual_lookup and not QUESTION_WORDS.search(query))
+            ):
                 support.update(fuzzy_scenes)
-            if visual_lookup and not support and routes["ocr_to_text"]:
+            if ocr_can_supplement and not support and routes["ocr_to_text"]:
                 best_ocr = routes["ocr_to_text"][0]
                 if self.story.supports_text(ocr_text, best_ocr, allow_context=False):
                     support.add(best_ocr)
-        ocr_usable = exact_ocr or dense_ocr or (ids and self.story.supports_text(ocr_text, ids[0]))
+            if image is None and not (phase or exact_query or dense_text or target_characters):
+                causal = self.story.causal_evidence(question, allowed_scenes)
+                if causal:
+                    sid, lid = causal
+                    support = {sid}
+                    fuzzy_lines = [lid]
+                    routes["causal"] = [sid]
+                    ids = [sid, *(candidate for candidate in ids if candidate != sid)][:15]
+        details = (
+            self.story.temporal_passages(question, phase, ids, context_scenes)
+            if phase else self.story.requested_details(question, ids)
+        )
+        excerpts = None
+        if phase:
+            excerpts = {lid: sentences for scene in details.values() for lid, sentences in scene.items()}
+        if details is not None:
+            support = set(details)
+            fuzzy_lines = [line for lines in details.values() for line in lines]
+        ocr_usable = ocr_support or (has_ocr_phrase and ids and self.story.supports_text(ocr_text, ids[0]))
         rerank_query = evidence_query if query or ocr_usable else ""
         ids, ranking = self.rank_candidates(rerank_query, image, ids, clues["image_ids"])
-        exact = exact_query & exact_ocr if exact_query and exact_ocr else exact_query or exact_ocr
+        exact = (
+            exact_query & unique_exact_ocr
+            if exact_query and unique_exact_ocr else exact_query or unique_exact_ocr
+        )
         if len(exact) == 1 and not conflict:
             pinned, = exact
             ids = [pinned, *(sid for sid in ids if sid != pinned)]
         if not conflict:
-            ids = [sid for sid in ids if sid in support] + [sid for sid in ids if sid not in support]
+            ids.sort(key=lambda sid: (sid not in support, bool(context_scenes and sid not in context_scenes)))
         status = ("conflicting" if conflict else "empty" if not ids else
                   "supported" if ids[0] in support else "weak")
         ids = ids[:limit]
         citations = self.story.citations(
-            evidence_query, ids, [query, *ocr_text.splitlines()], fuzzy_lines, target_characters
+            "\n".join(part for part in (question, ocr_text) if part),
+            ids, [query, *ocr_text.splitlines()], fuzzy_lines, target_characters, excerpts=excerpts
         )
         images = fuse([(1, image_text_ids), (2, clues["image_ids"])], limit)
         character_ids = list(dict.fromkeys([
@@ -158,8 +190,9 @@ class Retriever:
             "participation_total": len(role_scenes) if participation else None,
             "supported_section_ids": [sid for sid in ids if sid in support and not conflict],
             "routes": routes,
+            "embedding_fallbacks": embedding_fallbacks,
             "ranking": ranking,
-            "evidence": {"status": status, "retried": retry_needed},
+            "evidence": {"status": status, "retried": retry_needed, **({"phase": phase} if phase else {})},
             "scope": scope,
             "capabilities": self.capabilities(),
         }

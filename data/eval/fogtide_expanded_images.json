@@ -1,0 +1,18 @@
+[
+  {
+    "id": "expanded-query-bell",
+    "image": "queries/QRY_03_05_001.png",
+    "scope": "main",
+    "sections": ["SEC_03_05_02"],
+    "images": ["AST_03_05_001"],
+    "environment_ids": ["ENV_FOGTIDE_BELL_CHAMBER"]
+  },
+  {
+    "id": "expanded-query-lock",
+    "image": "queries/QRY_03_05_002.png",
+    "scope": "main",
+    "sections": ["SEC_03_05_03"],
+    "images": ["AST_03_05_002"],
+    "environment_ids": ["ENV_FOGTIDE_LOCK_CORRIDOR"]
+  }
+]
